@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>404 | DeepLX</title>
+    <meta name="description" content="Not Found">
+    <meta name="generator" content="VitePress v1.6.4">
+    <link rel="preload stylesheet" href="/assets/style.BhX5jokk.css" as="style">
+    <link rel="preload stylesheet" href="/vp-icons.css" as="style">
+    
+    <script type="module" src="/assets/app.DlCmOzjd.js"></script>
+    <link rel="preload" href="/assets/inter-roman-latin.Di8DUHzh.woff2" as="font" type="font/woff2" crossorigin="">
+    <link rel="icon" href="/favicon.png">
+    <script id="check-dark-mode">(()=>{const e=localStorage.getItem("vitepress-theme-appearance")||"auto",a=window.matchMedia("(prefers-color-scheme: dark)").matches;(!e||e==="auto"?a:e==="dark")&&document.documentElement.classList.add("dark")})();</script>
+    <script id="check-mac-os">document.documentElement.classList.toggle("mac",/Mac|iPhone|iPod|iPad/i.test(navigator.platform));</script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>window.__VP_HASH_MAP__=JSON.parse("{\"about_contact.md\":\"DAyUo2aQ\",\"about_developer.md\":\"Bj8qbB2S\",\"about_i18n.md\":\"I-oHZwpj\",\"about_why-deeplx.md\":\"CRwaf1RX\",\"endpoints_free.md\":\"C8pgwvzY\",\"endpoints_official.md\":\"d-CTWhYA\",\"endpoints_pro.md\":\"Bd_hZtbt\",\"index.md\":\"LuZGyDci\",\"install_index.md\":\"sOQt9TvW\",\"install_variables.md\":\"BD0Vkbce\",\"integration_bob.md\":\"dKv9e0OT\",\"integration_curl.md\":\"CMEsBJi8\",\"integration_go.md\":\"BVKX4A-7\",\"integration_immersive-translate.md\":\"tAN5naMi\",\"integration_python.md\":\"BH13aZbt\",\"related_projects.md\":\"jGLrKK6h\"}");window.__VP_SITE_DATA__=JSON.parse("{\"lang\":\"en-US\",\"dir\":\"ltr\",\"title\":\"DeepLX\",\"description\":\"Powerful DeepL Third-Party Translation API\",\"base\":\"/\",\"head\":[],\"router\":{\"prefetchLinks\":true},\"appearance\":true,\"themeConfig\":{\"search\":{\"provider\":\"local\"},\"footer\":{\"message\":\"Released under the MIT License.\",\"copyright\":\"Copyright © 2022-present OwO Network\"},\"logo\":\"/logo.svg\",\"nav\":[{\"text\":\"Home\",\"link\":\"/\"},{\"text\":\"Install\",\"link\":\"/install/\"},{\"text\":\"Endpoints\",\"link\":\"/endpoints/free\"},{\"text\":\"Integration\",\"link\":\"/integration/curl\"},{\"text\":\"Related\",\"link\":\"/related/projects\"},{\"text\":\"About\",\"link\":\"/about/why-deeplx\"}],\"sidebar\":[{\"text\":\"Quick Start\",\"items\":[{\"text\":\"Install\",\"link\":\"/install/\"},{\"text\":\"Variables\",\"link\":\"/install/variables\"}]},{\"text\":\"API Endpoints\",\"items\":[{\"text\":\"/translate\",\"link\":\"/endpoints/free\"},{\"text\":\"/v1/translate\",\"link\":\"/endpoints/pro\"},{\"text\":\"/v2/translate\",\"link\":\"/endpoints/official\"}]},{\"text\":\"Integration\",\"items\":[{\"text\":\"cURL\",\"link\":\"/integration/curl\"},{\"text\":\"Python\",\"link\":\"/integration/python\"},{\"text\":\"Bob App\",\"link\":\"/integration/bob\"},{\"text\":\"Immersive Translate\",\"link\":\"/integration/immersive-translate\"},{\"text\":\"Go\",\"link\":\"/integration/go\"}]},{\"text\":\"Related\",\"items\":[{\"text\":\"Other Projects\",\"link\":\"/related/projects\"}]},{\"text\":\"About\",\"items\":[{\"text\":\"Why DeepLX\",\"link\":\"/about/why-deeplx\"},{\"text\":\"Developer\",\"link\":\"/about/developer\"},{\"text\":\"Contact\",\"link\":\"/about/contact\"},{\"text\":\"Internationalization\",\"link\":\"/about/i18n\"}]}],\"socialLinks\":[{\"icon\":\"github\",\"link\":\"https://github.com/OwO-Network/DeepLX\"}]},\"locales\":{},\"scrollOffset\":134,\"cleanUrls\":false}");</script>
+    
+  </body>
+</html>

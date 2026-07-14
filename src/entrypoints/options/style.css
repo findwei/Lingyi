@@ -1,0 +1,819 @@
+@import "tailwindcss";
+
+/*
+ * 灵译 — Apple 风格主题
+ *
+ * 设计语言参考 Apple 产品官网与 Human Interface Guidelines：
+ * - 内容驱动、留白驱动、节奏驱动
+ * - 黑白灰主基调 + 品牌蓝强调
+ * - 毛玻璃导航、胶囊按钮、大圆角卡片
+ * - 弱阴影、细边框、克制色彩
+ * - SF Pro / DM Sans 字体栈
+ */
+
+@theme {
+  /* ── Light 色彩令牌 ── */
+  /* 背景层级：从浅到深 */
+  --color-background: hsl(240 14% 97%);
+  /* #f7f7fa */
+  --color-foreground: hsl(240 4% 12%);
+  /* #1d1d1f */
+
+  /* 侧边栏 — 毛玻璃 */
+  --color-sidebar: hsla(240, 14%, 97%, 0.72);
+  --color-sidebar-foreground: hsl(240 4% 12%);
+  --color-sidebar-active: hsl(240 10% 90%);
+  --color-sidebar-hover: hsl(240 10% 93%);
+  --color-sidebar-border: hsl(240 10% 88%);
+
+  /* 卡片 */
+  --color-card: hsl(0 0% 100%);
+  /* #ffffff */
+  --color-card-foreground: hsl(240 4% 12%);
+
+  /* 分组背景 */
+  --color-grouped-bg: hsl(240 14% 96%);
+  /* ~#f5f5f7 */
+  --color-grouped-card: hsl(0 0% 100%);
+
+  /* 品牌蓝 — Apple System Blue */
+  --color-primary: hsl(211 100% 50%);
+  /* #007aff */
+  --color-primary-foreground: hsl(0 0% 100%);
+
+  /* 链接蓝 */
+  --color-link: hsl(210 100% 40%);
+  /* #0066cc */
+
+  /* 次级 / 静音 */
+  --color-muted: hsl(240 12% 93%);
+  /* ~#f2f2f7 */
+  --color-muted-foreground: hsl(240 4% 43%);
+  /* #6e6e73 */
+
+  /* 强调背景 */
+  --color-accent: hsl(240 12% 92%);
+  --color-accent-foreground: hsl(240 4% 12%);
+
+  /* 分隔 & 边框 */
+  --color-separator: hsl(240 10% 90%);
+  /* #e5e5ea */
+  --color-border: hsl(240 10% 90%);
+  /* #e5e5ea */
+  --color-input: hsl(240 10% 90%);
+  --color-ring: hsl(211 100% 50%);
+  /* #007aff */
+
+  /* 语义色 */
+  --color-success: hsl(145 65% 50%);
+  /* #34c759 */
+  --color-destructive: hsl(0 82% 53%);
+  /* #ff3b30 */
+  --color-destructive-foreground: hsl(0 0% 100%);
+
+  /* 弹出层 */
+  --color-popover: hsl(0 0% 100%);
+  --color-popover-foreground: hsl(240 4% 12%);
+
+  /* 圆角 — 统一大圆角 */
+  --radius: 1rem;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* ── Frosted Glass 表面（亮主题） ── */
+  --color-surface-1: hsla(0, 0%, 100%, 0.10);
+  --color-surface-2: hsla(0, 0%, 100%, 0.18);
+  --color-surface-3: hsla(0, 0%, 100%, 0.28);
+  --color-surface-4: hsla(0, 0%, 100%, 0.46);
+
+  /* ── 玻璃边框双色 ── */
+  --color-glass-border-light: hsla(0, 0%, 100%, 0.50);
+  --color-glass-border-dark: hsla(0, 0%, 0%, 0.08);
+  --color-glass-highlight: hsla(0, 0%, 100%, 0.70);
+
+  /* ── 文字层级（磨砂玻璃上专用） ── */
+  --color-text-primary: hsla(0, 0%, 10%, 0.92);
+  --color-text-secondary: hsla(0, 0%, 10%, 0.60);
+  --color-text-tertiary: hsla(0, 0%, 10%, 0.30);
+
+  /* ── 强调色三态 ── */
+  --color-accent: hsla(211, 100%, 50%, 1);
+  --color-accent-hover: hsla(211, 100%, 45%, 1);
+  --color-accent-active: hsla(211, 100%, 40%, 1);
+  --color-brand-start: #007AFF;
+  --color-brand-end: #5E5CE6;
+
+  /* ── 阴影（内外组合模拟玻璃厚度） ── */
+  --shadow-glass-sm: 0 1px 2px hsla(0,0%,0%,0.04),
+    inset 0 1px 0 hsla(0,0%,100%,0.40);
+  --shadow-glass-md: 0 4px 16px hsla(0,0%,0%,0.06),
+    0 1px 3px hsla(0,0%,0%,0.04),
+    inset 0 1px 0 hsla(0,0%,100%,0.45);
+  --shadow-glass-lg: 0 8px 32px hsla(0,0%,0%,0.10),
+    0 2px 6px hsla(0,0%,0%,0.06),
+    inset 0 1px 0 hsla(0,0%,100%,0.50);
+  --shadow-glass-pressed: inset 0 2px 6px hsla(0,0%,0%,0.08);
+
+  /* ── 模糊层级 ── */
+  --blur-glass-1: 8px;
+  --blur-glass-2: 16px;
+  --blur-glass-3: 24px;
+  --blur-glass-4: 40px;
+
+  /* ── 动效时长 ── */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+
+  /* ── 缓动曲线（Apple 风格） ── */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Dark 色彩令牌 ── */
+.dark {
+  --color-background: hsl(0 0% 0%);
+  /* #000000 */
+  --color-foreground: hsl(0 0% 95%);
+
+  --color-sidebar: hsla(0, 0%, 7%, 0.72);
+  --color-sidebar-foreground: hsl(0 0% 95%);
+  --color-sidebar-active: hsl(0 0% 24%);
+  --color-sidebar-hover: hsl(0 0% 18%);
+  --color-sidebar-border: hsl(0 0% 18%);
+
+  --color-card: hsl(0 0% 11%);
+  /* #1c1c1e */
+  --color-card-foreground: hsl(0 0% 95%);
+
+  --color-grouped-bg: hsl(0 0% 9%);
+  --color-grouped-card: hsl(0 0% 15%);
+
+  --color-primary: hsl(211 100% 55%);
+  --color-primary-foreground: hsl(0 0% 100%);
+
+  --color-link: hsl(210 100% 55%);
+
+  --color-muted: hsl(0 0% 22%);
+  --color-muted-foreground: hsl(0 0% 58%);
+  /* #6e6e73 ~ lighter */
+
+  --color-accent: hsl(0 0% 22%);
+  --color-accent-foreground: hsl(0 0% 95%);
+
+  --color-separator: hsl(0 0% 22%);
+  --color-border: hsl(0 0% 22%);
+  --color-input: hsl(0 0% 22%);
+  --color-ring: hsl(211 100% 55%);
+
+  --color-success: hsl(145 58% 45%);
+  --color-destructive: hsl(0 72% 48%);
+  --color-destructive-foreground: hsl(0 0% 100%);
+
+  --color-popover: hsl(0 0% 15%);
+  --color-popover-foreground: hsl(0 0% 95%);
+
+  /* ── Frosted Glass 表面（暗主题） ── */
+  --color-surface-1: hsla(0, 0%, 0%, 0.10);
+  --color-surface-2: hsla(0, 0%, 0%, 0.18);
+  --color-surface-3: hsla(0, 0%, 0%, 0.30);
+  --color-surface-4: hsla(0, 0%, 0%, 0.46);
+
+  /* ── 玻璃边框（暗主题） ── */
+  --color-glass-border-light: hsla(0, 0%, 100%, 0.10);
+  --color-glass-border-dark: hsla(0, 0%, 0%, 0.20);
+  --color-glass-highlight: hsla(0, 0%, 100%, 0.12);
+
+  /* ── 文字层级（暗主题） ── */
+  --color-text-primary: hsla(0, 0%, 98%, 0.92);
+  --color-text-secondary: hsla(0, 0%, 98%, 0.55);
+  --color-text-tertiary: hsla(0, 0%, 98%, 0.25);
+
+  /* ── 强调色（暗主题） ── */
+  --color-accent: hsla(211, 100%, 65%, 1);
+  --color-accent-hover: hsla(211, 100%, 55%, 1);
+  --color-accent-active: hsla(211, 100%, 45%, 1);
+
+  /* ── 阴影（暗主题） ── */
+  --shadow-glass-sm: 0 1px 2px hsla(0,0%,0%,0.12),
+    inset 0 1px 0 hsla(0,0%,100%,0.06);
+  --shadow-glass-md: 0 4px 16px hsla(0,0%,0%,0.14),
+    0 1px 3px hsla(0,0%,0%,0.12),
+    inset 0 1px 0 hsla(0,0%,100%,0.08);
+  --shadow-glass-lg: 0 8px 32px hsla(0,0%,0%,0.20),
+    0 2px 6px hsla(0,0%,0%,0.14),
+    inset 0 1px 0 hsla(0,0%,100%,0.10);
+  --shadow-glass-pressed: inset 0 2px 6px hsla(0,0%,0%,0.16);
+}
+
+/* ── 暗主题 body 装饰背景 ── */
+html.dark body {
+  --bg-base: hsl(0 0% 5%);
+  --bg-blob-1: hsla(211, 70%, 45%, 0.18);
+  --bg-blob-2: hsla(260, 40%, 40%, 0.12);
+  --bg-blob-3: hsla(340, 25%, 40%, 0.10);
+
+  background:
+    url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 55% 45% at 75% 15%, var(--bg-blob-1), transparent 55%),
+    radial-gradient(ellipse 45% 40% at 20% 85%, var(--bg-blob-2), transparent 50%),
+    radial-gradient(ellipse 35% 30% at 55% 65%, var(--bg-blob-3), transparent 45%),
+    linear-gradient(180deg, hsl(0 0% 9%) 0%, hsl(0 0% 4%) 100%),
+    var(--bg-base);
+  background-attachment: fixed;
+}
+
+/* ══════════════════════════════════════════════════
+   Frosted Glass CSS Classes
+   ══════════════════════════════════════════════════ */
+
+/* L1 · 卡片/面板（侧边栏、悬浮按钮） */
+.glass-1 {
+  background:
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.34), hsla(0, 0%, 100%, 0.08)),
+    var(--color-surface-2);
+  backdrop-filter: blur(var(--blur-glass-3)) saturate(210%) contrast(105%);
+  -webkit-backdrop-filter: blur(var(--blur-glass-3)) saturate(210%) contrast(105%);
+  border: 0.5px solid var(--color-glass-border-light);
+  outline: 0.5px solid var(--color-glass-border-dark);
+  outline-offset: -0.5px;
+  box-shadow: var(--shadow-glass-md);
+  position: relative;
+}
+
+/* L2 · Popup/Dropdown/工具栏 */
+.glass-2 {
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.42), transparent 34%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.36), hsla(0, 0%, 100%, 0.10)),
+    var(--color-surface-3);
+  backdrop-filter: blur(var(--blur-glass-4)) saturate(220%) contrast(108%);
+  -webkit-backdrop-filter: blur(var(--blur-glass-4)) saturate(220%) contrast(108%);
+  border: 0.5px solid var(--color-glass-border-light);
+  outline: 0.5px solid var(--color-glass-border-dark);
+  outline-offset: -0.5px;
+  box-shadow: var(--shadow-glass-lg);
+  position: relative;
+}
+
+/* L3 · Dialog 遮罩 */
+.glass-3 {
+  background: var(--color-surface-4);
+  backdrop-filter: blur(var(--blur-glass-4)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur-glass-4)) saturate(180%);
+}
+
+.dark .glass-1 {
+  background:
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.10), hsla(0, 0%, 100%, 0.03)),
+    var(--color-surface-2);
+}
+
+.dark .glass-2 {
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.14), transparent 34%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.12), hsla(0, 0%, 100%, 0.03)),
+    var(--color-surface-3);
+}
+
+/* ══════════════════════════════════════════════════
+   Keyframes
+   ══════════════════════════════════════════════════ */
+
+@keyframes focus-glow {
+  0%   { box-shadow: 0 0 0 0 hsla(211,100%,50%,0.3); }
+  100% { box-shadow: 0 0 0 8px hsla(211,100%,50%,0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes ripple {
+  to { transform: scale(4); opacity: 0; }
+}
+
+@keyframes popup-focus-in {
+  0%   { opacity: 0; transform: scale(0.92);
+         backdrop-filter: blur(8px) saturate(180%); }
+  100% { opacity: 1; transform: scale(1);
+         backdrop-filter: blur(var(--blur-glass-4)) saturate(180%); }
+}
+
+@keyframes empty-fade-up {
+  0%   { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 0.4; transform: translateY(0); }
+}
+
+/* ── Global ── */
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  /*
+   * 磨砂玻璃需要背后有内容才能产生 blur 效果。
+   * 这里用多层梯度 + 径向光斑模拟 macOS 壁纸的视觉深度：
+   * - 底层：微暖灰基色
+   * - 中景：大尺寸柔和色块（模拟桌面壁纸的颜色斑块）
+   * - 顶层：细颗粒纹理
+   */
+  --bg-base: hsl(240 10% 96%);
+  --bg-blob-1: hsla(211, 80%, 65%, 0.25);
+  --bg-blob-2: hsla(260, 50%, 70%, 0.18);
+  --bg-blob-3: hsla(340, 30%, 75%, 0.15);
+
+  background:
+    /* 细颗粒纹理 — 模拟纸张微肌理 */
+    url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"),
+    /* 径向光斑 1 — 右上角的蓝色光晕 */
+    radial-gradient(ellipse 60% 50% at 80% 10%, var(--bg-blob-1), transparent 60%),
+    /* 径向光斑 2 — 左下角的紫色光晕 */
+    radial-gradient(ellipse 50% 45% at 15% 90%, var(--bg-blob-2), transparent 55%),
+    /* 径向光斑 3 — 中间偏下的暖色光晕 */
+    radial-gradient(ellipse 40% 35% at 60% 70%, var(--bg-blob-3), transparent 50%),
+    /* 基色渐变 */
+    linear-gradient(180deg, hsl(240 12% 97%) 0%, hsl(240 8% 94%) 100%),
+    var(--bg-base);
+  background-attachment: fixed;
+  color: var(--color-foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "SF Pro", "Helvetica Neue", "Helvetica", "Arial", "DM Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+/* ── 真实可见的玻璃背景层 ── */
+.frosted-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.52), rgba(255,255,255,0.08)),
+    radial-gradient(circle at 18% 18%, rgba(0,122,255,0.55) 0 10%, transparent 28%),
+    radial-gradient(circle at 86% 14%, rgba(94,92,230,0.48) 0 12%, transparent 30%),
+    radial-gradient(circle at 76% 82%, rgba(255,149,0,0.28) 0 10%, transparent 28%),
+    radial-gradient(circle at 22% 86%, rgba(52,199,89,0.24) 0 10%, transparent 26%),
+    linear-gradient(180deg, #f7f8ff 0%, #eef2fb 100%);
+}
+
+.frosted-wallpaper::before,
+.frosted-wallpaper::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(28px);
+  opacity: 0.78;
+  will-change: transform;
+}
+
+.frosted-wallpaper::before {
+  width: 520px;
+  height: 520px;
+  right: -120px;
+  top: -120px;
+  background: conic-gradient(from 120deg, rgba(0,122,255,0.55), rgba(94,92,230,0.45), rgba(255,255,255,0.18), rgba(0,122,255,0.55));
+  animation: glass-orb-drift-a 24s var(--ease-smooth) infinite alternate;
+}
+
+.frosted-wallpaper::after {
+  width: 440px;
+  height: 440px;
+  left: 22%;
+  bottom: -180px;
+  background: conic-gradient(from 20deg, rgba(255,149,0,0.32), rgba(255,45,85,0.20), rgba(52,199,89,0.24), rgba(255,149,0,0.32));
+  animation: glass-orb-drift-b 31s var(--ease-smooth) infinite alternate;
+}
+
+@keyframes glass-orb-drift-a {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  35% { transform: translate3d(-16vw, 12vh, 0) scale(1.12) rotate(35deg); }
+  68% { transform: translate3d(-7vw, 44vh, 0) scale(0.92) rotate(110deg); }
+  100% { transform: translate3d(-28vw, 24vh, 0) scale(1.08) rotate(180deg); }
+}
+
+@keyframes glass-orb-drift-b {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  30% { transform: translate3d(18vw, -10vh, 0) scale(0.94) rotate(-28deg); }
+  72% { transform: translate3d(42vw, -24vh, 0) scale(1.16) rotate(-105deg); }
+  100% { transform: translate3d(24vw, -48vh, 0) scale(1.04) rotate(-170deg); }
+}
+
+.dark .frosted-wallpaper {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)),
+    radial-gradient(circle at 18% 18%, rgba(10,132,255,0.36) 0 10%, transparent 30%),
+    radial-gradient(circle at 86% 14%, rgba(94,92,230,0.34) 0 12%, transparent 32%),
+    radial-gradient(circle at 76% 82%, rgba(255,149,0,0.18) 0 10%, transparent 30%),
+    radial-gradient(circle at 22% 86%, rgba(52,199,89,0.12) 0 10%, transparent 28%),
+    linear-gradient(180deg, #101014 0%, #050506 100%);
+}
+
+/* ── Vibrancy Sidebar — 毛玻璃导航 ── */
+.vibrancy-sidebar {
+  background: var(--color-sidebar);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+}
+
+/* 升级为 glass-1 标准的侧边栏变体 */
+.glass-sidebar {
+  background: var(--color-surface-2);
+  backdrop-filter: blur(var(--blur-glass-3)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur-glass-3)) saturate(180%);
+  border-right: 0.5px solid var(--color-glass-border-light);
+  box-shadow: var(--shadow-glass-md);
+}
+
+/* ── Sidebar glass states ── */
+.sidebar-nav-item {
+  position: relative;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  transition:
+    color var(--duration-fast) var(--ease-smooth),
+    transform var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-normal) var(--ease-spring),
+    background var(--duration-normal) var(--ease-spring);
+}
+
+.sidebar-nav-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.42), transparent 38%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.28), hsla(0, 0%, 100%, 0.08));
+  border: 0.5px solid hsla(0, 0%, 100%, 0.36);
+  opacity: 0;
+  transition: opacity var(--duration-normal) var(--ease-spring);
+}
+
+.sidebar-nav-item:hover {
+  color: var(--color-text-primary);
+  transform: translateX(1px);
+}
+
+.sidebar-nav-item:hover::before {
+  opacity: 1;
+}
+
+.sidebar-nav-item[data-active="true"] {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  box-shadow:
+    0 8px 18px hsla(211, 100%, 50%, 0.14),
+    inset 0 1px 0 hsla(0, 0%, 100%, 0.48);
+}
+
+.sidebar-nav-item[data-active="true"]::before {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.62), transparent 40%),
+    linear-gradient(135deg, hsla(211, 100%, 65%, 0.20), hsla(0, 0%, 100%, 0.14)),
+    hsla(0, 0%, 100%, 0.18);
+  border-color: hsla(0, 0%, 100%, 0.54);
+}
+
+.dark .sidebar-nav-item::before {
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.16), transparent 38%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.09), hsla(0, 0%, 100%, 0.03));
+  border-color: hsla(0, 0%, 100%, 0.10);
+}
+
+.dark .sidebar-nav-item[data-active="true"]::before {
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.20), transparent 40%),
+    linear-gradient(135deg, hsla(211, 100%, 65%, 0.16), hsla(0, 0%, 100%, 0.04)),
+    hsla(0, 0%, 100%, 0.06);
+}
+
+/* ── Provider list / picker glass states ── */
+.provider-rail-item,
+.provider-picker-item {
+  position: relative;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  transition:
+    color var(--duration-fast) var(--ease-smooth),
+    transform var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-normal) var(--ease-spring);
+}
+
+.provider-rail-item::before,
+.provider-picker-item::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.48), transparent 42%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.22), hsla(0, 0%, 100%, 0.05));
+  border: 0.5px solid hsla(0, 0%, 100%, 0.34);
+  box-shadow:
+    0 8px 22px hsla(211, 100%, 50%, 0.08),
+    inset 0 1px 0 hsla(0, 0%, 100%, 0.40);
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity var(--duration-normal) var(--ease-spring),
+    transform var(--duration-normal) var(--ease-spring);
+}
+
+.provider-rail-item:hover,
+.provider-picker-item:hover {
+  color: var(--color-text-primary);
+  transform: translateY(-1px);
+}
+
+.provider-rail-item:hover::before,
+.provider-picker-item:hover::before,
+.provider-rail-item[data-active="true"]::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.provider-rail-item[data-active="true"] {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.provider-rail-item[data-active="true"]::before {
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.62), transparent 42%),
+    linear-gradient(135deg, hsla(211, 100%, 60%, 0.24), hsla(0, 0%, 100%, 0.08));
+  border-color: hsla(211, 100%, 80%, 0.34);
+  box-shadow:
+    0 10px 28px hsla(211, 100%, 50%, 0.16),
+    inset 0 1px 0 hsla(0, 0%, 100%, 0.48);
+}
+
+.provider-rail-item > *,
+.provider-picker-item > * {
+  position: relative;
+  z-index: 1;
+}
+
+.provider-logo {
+  filter: drop-shadow(0 1px 4px hsla(0, 0%, 0%, 0.08));
+}
+
+.dark .provider-rail-item::before,
+.dark .provider-picker-item::before {
+  background:
+    radial-gradient(circle at 18% 0%, hsla(0, 0%, 100%, 0.16), transparent 42%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.08), hsla(0, 0%, 100%, 0.02));
+  border-color: hsla(0, 0%, 100%, 0.10);
+}
+
+/* ── Switch · Solid Theme Color ── */
+.lingyi-switch {
+  padding: 2px;
+  background: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  box-shadow: inset 0 1px 2px hsl(0 0% 0% / 0.08);
+  transition:
+    background-color 180ms var(--ease-smooth),
+    border-color 180ms var(--ease-smooth),
+    box-shadow 180ms var(--ease-smooth),
+    transform 120ms var(--ease-smooth);
+}
+
+.lingyi-switch:hover {
+  background: hsl(var(--muted-foreground) / 0.22);
+}
+
+.lingyi-switch:active {
+  transform: scale(0.98);
+}
+
+.lingyi-switch-glow {
+  display: none;
+}
+
+.lingyi-switch.is-on {
+  background: linear-gradient(135deg, var(--color-accent), var(--color-brand-end));
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--color-accent) 20%, transparent),
+    0 6px 14px color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+.lingyi-switch-thumb {
+  z-index: 1;
+  overflow: hidden;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 3px hsl(0 0% 0% / 0.22);
+  transition:
+    transform 220ms var(--ease-spring),
+    background-color 180ms var(--ease-smooth),
+    border-color 180ms var(--ease-smooth),
+    box-shadow 180ms var(--ease-smooth);
+}
+
+.lingyi-switch-thumb-shine {
+  display: none;
+}
+
+.lingyi-switch.is-on .lingyi-switch-thumb {
+  background: #fff;
+  border-color: #fff;
+  box-shadow:
+    0 2px 6px hsl(211 100% 20% / 0.32),
+    0 0 0 1px hsl(0 0% 100% / 0.9);
+}
+
+.dark .lingyi-switch {
+  background: hsl(var(--muted));
+  border-color: hsl(var(--border));
+}
+
+.dark .lingyi-switch.is-on {
+  background: linear-gradient(135deg, #0a84ff, #5e5ce6);
+  border-color: #0a84ff;
+  box-shadow:
+    0 0 0 2px hsl(211 100% 58% / 0.26),
+    0 6px 16px hsl(211 100% 58% / 0.34);
+}
+
+.dark .lingyi-switch-thumb {
+  background: hsl(var(--background));
+  border-color: hsl(var(--border));
+}
+
+.dark .lingyi-switch.is-on .lingyi-switch-thumb {
+  background: #fff;
+  border-color: #fff;
+  box-shadow:
+    0 2px 6px hsl(211 100% 16% / 0.44),
+    0 0 0 1px hsl(0 0% 100% / 0.9);
+}
+
+/* ── Frosted Glass Card — 磨砂玻璃卡片 ── */
+.grouped-inset {
+  background:
+    radial-gradient(circle at 16% 0%, hsla(0, 0%, 100%, 0.44), transparent 34%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.34), hsla(0, 0%, 100%, 0.06)),
+    var(--color-surface-2);
+  backdrop-filter: blur(var(--blur-glass-4)) saturate(240%) contrast(112%);
+  -webkit-backdrop-filter: blur(var(--blur-glass-4)) saturate(240%) contrast(112%);
+  border-radius: 18px;
+  border: 0.5px solid var(--color-glass-border-light);
+  outline: 0.5px solid var(--color-glass-border-dark);
+  outline-offset: -0.5px;
+  box-shadow: var(--shadow-glass-md);
+}
+
+.dark .grouped-inset {
+  background:
+    radial-gradient(circle at 16% 0%, hsla(0, 0%, 100%, 0.16), transparent 34%),
+    linear-gradient(135deg, hsla(0, 0%, 100%, 0.12), hsla(0, 0%, 100%, 0.02)),
+    var(--color-surface-2);
+  border-color: hsla(0, 0%, 100%, 0.10);
+  outline-color: hsla(0, 0%, 0%, 0.20);
+  box-shadow: var(--shadow-glass-md);
+}
+
+/* ── Hairline card — 仅用于 hover 微浮 ── */
+.card-hover {
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.card-hover:hover {
+  box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+/* ── Overlay shadow — 用于弹窗 / 下拉 ── */
+.overlay-shadow {
+  box-shadow:
+    0 16px 40px -10px rgba(0, 0, 0, 0.10),
+    0 4px 12px -4px rgba(0, 0, 0, 0.06);
+}
+
+/* ── macOS scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(0 0% 60% / 0.35);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(0 0% 50% / 0.5);
+}
+
+/* ── macOS segmented control ── */
+.segmented-control {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--color-muted);
+  gap: 1px;
+}
+
+.segmented-control>button {
+  padding: 4px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-foreground);
+  transition: all 0.15s ease;
+}
+
+.segmented-control>button[data-active="true"] {
+  background: var(--color-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+}
+
+/* ── 分隔线 ── */
+.separator-line {
+  height: 1px;
+  background: var(--color-separator);
+  margin-left: 16px;
+}
+
+/* ── Apple-style range input ── */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: var(--color-separator);
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+}
+
+input[type="range"]::-webkit-slider-thumb:active {
+  transform: scale(0.95);
+}
+
+/* ── Focus ring utility ── */
+.focus-ring {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.focus-ring:focus {
+  outline: none;
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+}
+
+/* ── Selection ── */
+::selection {
+  background: rgba(0, 122, 255, 0.2);
+  color: var(--color-foreground);
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

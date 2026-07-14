@@ -1,0 +1,40 @@
+# 依赖
+node_modules/
+
+# 构建产物和缓存
+.output/
+dist/
+.wxt/
+*.tsbuildinfo
+
+# Agent/AI 辅助目录
+.agency-orchestrator/
+.agents/
+.superpowers/
+.claude/
+CLAUDE.md
+ao-output/
+docs/
+workflows/
+skills-lock.json
+agency-agents-zh/
+
+# 设计草稿（正式文档在 docs/）
+design-docs/
+
+# IDE
+.vscode/
+.idea/
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 环境变量
+.env
+.env.local
+.env.*.local
+
+# 日志
+*.log
+npm-debug.log*
