@@ -23,10 +23,10 @@ export default function App() {
   };
 
   return (
-    <div className="popup-shell relative w-[320px] overflow-hidden rounded-[24px] bg-transparent [clip-path:inset(0_round_24px)]">
-      <div className="frosted-wallpaper rounded-[24px]" aria-hidden="true" />
+    <div className="popup-shell relative w-[320px] overflow-hidden bg-transparent">
+      <div className="frosted-wallpaper" aria-hidden="true" />
       <div
-        className="relative z-10 overflow-hidden rounded-[24px] border border-white/35 bg-white/18 text-[var(--color-text-primary)] shadow-[var(--shadow-glass-lg)] backdrop-blur-[36px] [clip-path:inset(0_round_24px)]"
+        className="relative z-10 overflow-hidden border border-white/35 bg-white/18 text-[var(--color-text-primary)] shadow-[var(--shadow-glass-lg)] backdrop-blur-[36px]"
         style={{ animation: "popup-focus-in 250ms var(--ease-spring) both" }}
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(255,255,255,0.52),transparent_38%),linear-gradient(135deg,rgba(255,255,255,0.24),rgba(255,255,255,0.06))]" />

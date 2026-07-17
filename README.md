@@ -115,12 +115,6 @@ pnpm dev
 
 ---
 
-## 技术详情
-
-技术栈、架构设计、项目结构和 Provider 完整列表见 [docs/technical-details.md](docs/technical-details.md)。
-
----
-
 ## 致谢
 
 - [WXT](https://wxt.dev) — 下一代 WebExtension 开发框架

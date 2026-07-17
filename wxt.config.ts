@@ -11,6 +11,26 @@ export default defineConfig({
     name: "__MSG_extName__",
     description: "__MSG_extDescription__",
     default_locale: "en",
+    icons: {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "96": "icon-96.png",
+      "128": "icon-128.png",
+      "256": "icon-256.png",
+      "512": "icon-512.png",
+    },
+    action: {
+      default_title: "灵译",
+      default_popup: "popup.html",
+      default_icon: {
+        "16": "icon-16.png",
+        "32": "icon-32.png",
+        "48": "icon-48.png",
+        "96": "icon-96.png",
+        "128": "icon-128.png",
+      },
+    },
     permissions: [
       "storage",
       "tabs",
@@ -33,7 +53,7 @@ export default defineConfig({
       browser_specific_settings: {
         gecko: {
           id: "lingyi@translation.extension",
-          strict_min_version: "112.0",
+          strict_min_version: "128.0",
         },
       },
     }),

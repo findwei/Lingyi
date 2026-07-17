@@ -1,7 +1,6 @@
 /* Popup 专用修正：覆盖 options/style.css 的全局 body 背景。
  * Chrome extension popup 的外层 host 不能可靠吃到 html/body 的圆角，
- * 所以必须让真正的 React 根容器负责裁剪，并让背景层在容器内部 absolute，
- * 不能使用 options 页的 fixed + z-index:-1 背景。 */
+ * 所以统一使用直角避免边缘裁剪异常。 */
 html,
 body,
 #app {
@@ -10,7 +9,6 @@ body,
   padding: 0 !important;
   background: transparent !important;
   overflow: hidden !important;
-  border-radius: 24px !important;
 }
 
 body {
@@ -19,18 +17,14 @@ body {
 
 #app {
   display: block;
-  clip-path: inset(0 round 24px);
 }
 
 .popup-shell {
   isolation: isolate;
-  clip-path: inset(0 round 24px);
 }
 
 .popup-shell > .frosted-wallpaper {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: inherit;
-  clip-path: inset(0 round 24px);
 }

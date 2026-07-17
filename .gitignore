@@ -15,9 +15,10 @@ dist/
 CLAUDE.md
 ao-output/
 docs/
-workflows/
+.agency-orchestrator/workflows/
 skills-lock.json
 agency-agents-zh/
+scripts/
 
 # 设计草稿（正式文档在 docs/）
 design-docs/
