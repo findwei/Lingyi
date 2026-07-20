@@ -22,7 +22,7 @@ const PROVIDER_GROUPS: Record<string, { title: string; types: readonly string[] 
   },
   openaiCompatibleProviders: {
     title: "OpenAI 兼容 Provider",
-    types: ["openrouter", "siliconflow", "atlascloud", "tensdaq", "volcengine", "minimax", "ollama", "openai-compatible"],
+    types: ["openrouter", "siliconflow", "atlascloud", "tensdaq", "volcengine", "minimax", "mimo", "ollama", "openai-compatible"],
   },
   freeTranslationProviders: {
     title: "免费免密翻译",

@@ -80,6 +80,7 @@ export const providerConfigSchemaList = [
   customLLMSchema("openai-compatible", { ...modelOpt() }),
   customLLMSchema("openrouter", modelOpt()),
   customLLMSchema("minimax", modelOpt()),
+  customLLMSchema("mimo", modelOpt()),
 
   // LLM — Standard
   apiProviderSchema("openai", { ...modelOpt(), ...reasoningOpt }),

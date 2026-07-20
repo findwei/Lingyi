@@ -46,6 +46,7 @@ const CREATE_AI_MAPPER = {
   "openai-compatible": createOpenAICompatible,
   openrouter: createOpenAICompatible,
   minimax: createOpenAICompatible,
+  mimo: createOpenAICompatible,
   openai: createOpenAI,
   azure: createAzure,
   deepseek: createDeepSeek,

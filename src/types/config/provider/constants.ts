@@ -44,6 +44,7 @@ export const CUSTOM_LLM_PROVIDER_TYPES = [
   "openai-compatible",
   "openrouter",
   "minimax",
+  "mimo",
   "ollama",
 ] as const;
 
