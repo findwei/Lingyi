@@ -60,7 +60,8 @@ export default defineContentScript({
 });
 
 function isBlocked(config: Config, url: string): boolean {
-  const blockedByFeature = config.floatingButton.disabledFloatingButtonPatterns.some(pattern => {
+  const disabledPatterns = config.floatingButton?.disabledFloatingButtonPatterns ?? [];
+  const blockedByFeature = disabledPatterns.some(pattern => {
     try {
       return new RegExp(pattern).test(url);
     } catch {
@@ -69,8 +70,11 @@ function isBlocked(config: Config, url: string): boolean {
   });
   if (blockedByFeature) return true;
 
-  if (config.siteControl.mode === "blacklist") {
-    return config.siteControl.blacklistPatterns.some(pattern => {
+  const siteControl = config.siteControl;
+  if (!siteControl) return false;
+
+  if (siteControl.mode === "blacklist") {
+    return (siteControl.blacklistPatterns ?? []).some(pattern => {
       try {
         return new RegExp(pattern).test(url);
       } catch {
@@ -79,8 +83,8 @@ function isBlocked(config: Config, url: string): boolean {
     });
   }
 
-  if (config.siteControl.mode === "whitelist") {
-    return !config.siteControl.whitelistPatterns.some(pattern => {
+  if (siteControl.mode === "whitelist") {
+    return !(siteControl.whitelistPatterns ?? []).some(pattern => {
       try {
         return new RegExp(pattern).test(url);
       } catch {
@@ -361,7 +365,21 @@ function refreshDockStyles(): void {
 }
 
 function applyFloatingDockConfig(config: Config): void {
+  // 防御性处理：如果 storage 中的旧配置缺少 floatingButton 字段，使用默认值
+  if (!config.floatingButton) {
+    logger.warn("[FloatingDock] 配置中缺少 floatingButton 字段，使用默认值");
+    config.floatingButton = {
+      enabled: true,
+      position: 0.66,
+      side: "right",
+      disabledFloatingButtonPatterns: [],
+      clickAction: "translate",
+      locked: false,
+    };
+  }
+
   const shouldShow = config.floatingButton.enabled && !isBlocked(config, window.location.href);
+  logger.info(`[FloatingDock] applyConfig: enabled=${config.floatingButton.enabled}, isBlocked=${isBlocked(config, window.location.href)}, shouldShow=${shouldShow}`);
 
   if (!shouldShow) {
     removeFloatingDockHost();

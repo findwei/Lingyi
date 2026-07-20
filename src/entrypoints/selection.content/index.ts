@@ -10,15 +10,25 @@ import { logger } from "@/utils/logger";
 import type { Config } from "@/types/config/config";
 import { getLocalConfig } from "@/utils/config/storage";
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config";
+import { speakText, stopSpeaking, isSpeaking, isTTSSupported } from "@/utils/tts/speak";
 
 const HOST_ID = "lingyi-selection-shadow-host";
-const STYLE_VERSION = "glass-v3";
+const STYLE_VERSION = "glass-v5";
 
 declare global {
   interface Window {
     __lingyiSelectionCleanup?: () => void;
   }
 }
+
+/** 当前翻译结果文本（供朗读按钮使用） */
+let currentTranslation: string | null = null;
+/** 当前目标语言（供朗读使用，BCP 47 格式） */
+let currentTargetLang: string = "zh-CN";
+/** 朗读按钮 DOM 引用 */
+let speakBtn: HTMLButtonElement | null = null;
+/** 翻译进行中标志 —— 防止 selectionchange 误隐藏工具栏 */
+let isTranslating = false;
 
 let shadowHost: HTMLElement | null = null;
 let toolbar: HTMLElement | null = null;
@@ -73,6 +83,8 @@ function registerSelectionListeners(): void {
     }, 90);
   }, { capture: true, signal });
   document.addEventListener("selectionchange", () => {
+    // 翻译进行中或朗读中时，选区变化不应隐藏工具栏
+    if (isTranslating || isSpeaking()) return;
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed) hideToolbar();
   }, { capture: true, signal });
@@ -178,14 +190,13 @@ function isShowTranslationResultMessage(
 }
 
 function showTranslationResult(original: string, translation: string) {
-  if (!toolbar || !shadowHost) return;
+  if (!toolbar || !shadowHost || !currentConfig) return;
 
-  toolbar.innerHTML = `
-    <div class="lingyi-toolbar-header">
-      <div class="lingyi-toolbar-original">${escapeHtml(original)}</div>
-    </div>
-    <div class="lingyi-toolbar-translation">${escapeHtml(translation)}</div>
-  `;
+  stopSpeaking();
+  currentTranslation = translation;
+  currentTargetLang = normalizeLangForTTS(currentConfig.language.targetCode);
+
+  renderTranslationResult(original, translation, currentConfig);
 
   const selection = window.getSelection();
   if (selection && !selection.isCollapsed && selection.rangeCount > 0) {
@@ -197,6 +208,11 @@ function showTranslationResult(original: string, translation: string) {
   }
 
   toolbar.classList.add("visible");
+
+  // 右键菜单翻译：如果自动朗读开启，也自动朗读
+  if (currentConfig.selectionToolbar.features.speak.enabled && currentConfig.selectionToolbar.features.speak.autoPlay) {
+    autoSpeakTranslation(currentConfig);
+  }
 }
 
 /**
@@ -284,6 +300,88 @@ const TOOLBAR_STYLES = `
     word-break: break-word;
     color: var(--lingyi-text);
     border-top: 0.5px solid rgba(60, 60, 67, 0.12);
+  }
+  .lingyi-toolbar-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 7px 14px 13px;
+    border-top: 0.5px solid rgba(60, 60, 67, 0.12);
+  }
+  .lingyi-toolbar-body .lingyi-toolbar-translation {
+    flex: 1;
+    padding: 0;
+    max-height: 210px;
+    overflow-y: auto;
+    border-top: none;
+  }
+  .lingyi-toolbar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 122, 255, 0.10);
+    color: var(--lingyi-blue);
+    cursor: pointer;
+    flex-shrink: 0;
+    outline: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 120ms ease, transform 120ms ease;
+  }
+  .lingyi-toolbar-btn:hover {
+    background: rgba(0, 122, 255, 0.18);
+  }
+  .lingyi-toolbar-btn:active {
+    transform: scale(0.92);
+  }
+  .lingyi-toolbar-btn:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  .lingyi-toolbar-btn.is-speaking {
+    background: rgba(0, 122, 255, 0.28);
+  }
+  .lingyi-toolbar-btn svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+  }
+  .lingyi-toolbar-translate-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: 4px 14px 12px;
+    border: none;
+    border-radius: 50%;
+    background: var(--lingyi-blue);
+    color: #fff;
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 120ms ease, transform 120ms ease;
+  }
+  .lingyi-toolbar-translate-btn:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  .lingyi-toolbar-translate-btn:hover {
+    background: #0066d6;
+  }
+  .lingyi-toolbar-translate-btn:active {
+    transform: scale(0.92);
+  }
+  .lingyi-toolbar-translate-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
   }
   .lingyi-toolbar-loading {
     display: flex;
@@ -396,6 +494,9 @@ async function handleSelection(config: Config) {
   const text = selection.toString().trim();
   if (text.length === 0) return;
 
+  // 工具栏已显示且正在翻译/已有翻译结果时，不重复触发
+  if (toolbar?.classList.contains("visible") && (isTranslating || currentTranslation)) return;
+
   currentSelection = text;
 
   const range = selection.getRangeAt(0);
@@ -409,6 +510,108 @@ async function showToolbar(text: string, rect: DOMRect, config: Config) {
   if (!config.selectionToolbar.enabled) return;
   if (!config.selectionToolbar.features.translate.enabled) return;
 
+  const autoTranslate = config.selectionToolbar.features.translate.autoTranslate;
+
+  // 重置朗读状态
+  stopSpeaking();
+  currentTranslation = null;
+  speakBtn = null;
+  isTranslating = false;
+
+  if (autoTranslate) {
+    // ── 自动翻译模式：立即开始翻译 ─
+    isTranslating = true;
+    toolbar.innerHTML = `
+      <div class="lingyi-toolbar-header">
+        <div class="lingyi-toolbar-original">${escapeHtml(text)}</div>
+      </div>
+      <div class="lingyi-toolbar-loading">
+        <span class="lingyi-spinner"></span>
+        <span>翻译中</span>
+      </div>
+    `;
+
+    positionToolbar(rect);
+    toolbar.classList.add("visible");
+
+    try {
+      const providerConfig = getActiveProvider(config);
+      if (!providerConfig) {
+        throw new Error("未找到活动的翻译 Provider");
+      }
+
+      const cacheKey = await generateCacheKey(text, config);
+      const targetLang = config.language.targetCode;
+
+      const translation = await sendMessage("enqueueTranslateRequest", {
+        text,
+        langConfig: {
+          sourceCode: config.language.sourceCode,
+          targetCode: targetLang,
+        },
+        providerConfig,
+        hash: cacheKey,
+      });
+
+      currentTranslation = translation;
+      currentTargetLang = normalizeLangForTTS(targetLang);
+      isTranslating = false;
+
+      renderTranslationResult(text, translation, config);
+
+      // 自动朗读
+      if (config.selectionToolbar.features.speak.enabled && config.selectionToolbar.features.speak.autoPlay) {
+        autoSpeakTranslation(config);
+      }
+    } catch (error) {
+      isTranslating = false;
+      logger.error("[QuickSelect] 翻译失败:", error);
+      toolbar.innerHTML = `
+        <div class="lingyi-toolbar-header">
+          <div class="lingyi-toolbar-original">${escapeHtml(text)}</div>
+        </div>
+        <div class="lingyi-toolbar-error">翻译失败: ${escapeHtml((error as Error).message)}</div>
+      `;
+    }
+  } else {
+    // ── 手动翻译模式：显示翻译按钮 ──
+    toolbar.innerHTML = `
+      <div class="lingyi-toolbar-header">
+        <div class="lingyi-toolbar-original">${escapeHtml(text)}</div>
+      </div>
+      <button class="lingyi-toolbar-translate-btn" title="翻译" aria-label="翻译" tabindex="-1">
+        ${ICONS.translate}
+      </button>
+    `;
+
+    positionToolbar(rect);
+    toolbar.classList.add("visible");
+
+    // 绑定翻译按钮事件 — mousedown 阻止焦点（防止选区消失），click 触发翻译
+    const translateBtn = toolbar.querySelector(".lingyi-toolbar-translate-btn");
+    translateBtn?.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    translateBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      void executeManualTranslation(text, config);
+    });
+  }
+}
+
+/**
+ * 手动翻译模式：点击翻译按钮后执行翻译
+ */
+async function executeManualTranslation(text: string, config: Config) {
+  if (!toolbar) return;
+
+  stopSpeaking();
+  currentTranslation = null;
+  speakBtn = null;
+
+  isTranslating = true;
+
   toolbar.innerHTML = `
     <div class="lingyi-toolbar-header">
       <div class="lingyi-toolbar-original">${escapeHtml(text)}</div>
@@ -419,9 +622,6 @@ async function showToolbar(text: string, rect: DOMRect, config: Config) {
     </div>
   `;
 
-  positionToolbar(rect);
-  toolbar.classList.add("visible");
-
   try {
     const providerConfig = getActiveProvider(config);
     if (!providerConfig) {
@@ -429,24 +629,30 @@ async function showToolbar(text: string, rect: DOMRect, config: Config) {
     }
 
     const cacheKey = await generateCacheKey(text, config);
+    const targetLang = config.language.targetCode;
 
     const translation = await sendMessage("enqueueTranslateRequest", {
       text,
       langConfig: {
         sourceCode: config.language.sourceCode,
-        targetCode: config.language.targetCode,
+        targetCode: targetLang,
       },
       providerConfig,
       hash: cacheKey,
     });
 
-    toolbar.innerHTML = `
-      <div class="lingyi-toolbar-header">
-        <div class="lingyi-toolbar-original">${escapeHtml(text)}</div>
-      </div>
-      <div class="lingyi-toolbar-translation">${escapeHtml(translation)}</div>
-    `;
+    currentTranslation = translation;
+    currentTargetLang = normalizeLangForTTS(targetLang);
+    isTranslating = false;
+
+    renderTranslationResult(text, translation, config);
+
+    // 手动模式下也支持自动朗读（如果用户开启了）
+    if (config.selectionToolbar.features.speak.enabled && config.selectionToolbar.features.speak.autoPlay) {
+      autoSpeakTranslation(config);
+    }
   } catch (error) {
+    isTranslating = false;
     logger.error("[QuickSelect] 翻译失败:", error);
     toolbar.innerHTML = `
       <div class="lingyi-toolbar-header">
@@ -514,6 +720,116 @@ function positionToolbar(rect: DOMRect) {
     shadowHost.style.left = `${left}px`;
     shadowHost.style.transform = "";
   });
+}
+
+/**
+ * SVG 图标常量
+ */
+const ICONS = {
+  speaker: `<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`,
+  stop: `<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>`,
+  translate: `<svg viewBox="0 0 24 24"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>`,
+};
+
+/**
+ * 将 ISO 639-3 语言代码转换为 BCP 47 格式（用于 TTS）
+ *
+ * 常见映射：cmn → zh-CN, eng → en-US, jpn → ja-JP 等。
+ * 若已是 BCP 47 格式（含 `-`）则直接返回。
+ */
+function normalizeLangForTTS(lang: string): string {
+  const iso639ToBCP47: Record<string, string> = {
+    cmn: "zh-CN", zho: "zh-CN", eng: "en-US", jpn: "ja-JP", kor: "ko-KR",
+    fra: "fr-FR", deu: "de-DE", spa: "es-ES", rus: "ru-RU", por: "pt-BR",
+    ita: "it-IT", ara: "ar-SA", hin: "hi-IN", tha: "th-TH", vie: "vi-VN",
+    nld: "nl-NL", pol: "pl-PL", tur: "tr-TR", ukr: "uk-UA", ces: "cs-CZ",
+    swe: "sv-SE", ron: "ro-RO", dan: "da-DK", fin: "fi-FI", nor: "nb-NO",
+    hun: "hu-HU", ell: "el-GR", heb: "he-IL", ind: "id-ID", msa: "ms-MY",
+  };
+  const normalized = lang.toLowerCase();
+  if (normalized.includes("-")) return normalized;
+  return iso639ToBCP47[normalized] ?? normalized;
+}
+
+/**
+ * 渲染翻译结果到工具栏（含朗读按钮）
+ */
+function renderTranslationResult(original: string, translation: string, config: Config) {
+  if (!toolbar) return;
+
+  const speakEnabled = config.selectionToolbar.features.speak.enabled && isTTSSupported();
+  const speakBtnHtml = speakEnabled
+    ? `<button class="lingyi-toolbar-btn lingyi-toolbar-speak-btn" title="朗读" aria-label="朗读">${ICONS.speaker}</button>`
+    : "";
+
+  toolbar.innerHTML = `
+    <div class="lingyi-toolbar-header">
+      <div class="lingyi-toolbar-original">${escapeHtml(original)}</div>
+    </div>
+    <div class="lingyi-toolbar-body">
+      <div class="lingyi-toolbar-translation">${escapeHtml(translation)}</div>
+      ${speakBtnHtml}
+    </div>
+  `;
+
+  if (speakEnabled) {
+    bindSpeakButton();
+  }
+}
+
+/**
+ * 绑定朗读按钮点击事件
+ */
+function bindSpeakButton() {
+  speakBtn = toolbar?.querySelector(".lingyi-toolbar-speak-btn") ?? null;
+  if (!speakBtn) return;
+
+  // mousedown 阻止焦点（防止选区消失），click 触发朗读/停止
+  speakBtn.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  speakBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (isSpeaking()) {
+      stopSpeaking();
+      updateSpeakButtonState(false);
+    } else if (currentTranslation) {
+      speakText(
+        currentTranslation,
+        currentTargetLang,
+        () => updateSpeakButtonState(false),
+        () => updateSpeakButtonState(false),
+      );
+      updateSpeakButtonState(true);
+    }
+  });
+}
+
+/**
+ * 更新朗读按钮的视觉状态
+ */
+function updateSpeakButtonState(speaking: boolean) {
+  if (!speakBtn) return;
+  speakBtn.innerHTML = speaking ? ICONS.stop : ICONS.speaker;
+  speakBtn.title = speaking ? "停止" : "朗读";
+  speakBtn.setAttribute("aria-label", speaking ? "停止" : "朗读");
+  speakBtn.classList.toggle("is-speaking", speaking);
+}
+
+/**
+ * 自动朗读翻译结果（内部使用，不改变按钮状态 —— 由调用者负责）
+ */
+function autoSpeakTranslation(_config: Config) {
+  if (!currentTranslation) return;
+
+  speakText(
+    currentTranslation,
+    currentTargetLang,
+    () => updateSpeakButtonState(false),
+    () => updateSpeakButtonState(false),
+  );
+  updateSpeakButtonState(true);
 }
 
 function getActiveProvider(config: Config) {

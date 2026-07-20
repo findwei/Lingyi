@@ -39,8 +39,12 @@ export const selectionToolbarSchema = z.object({
       enabled: z.boolean(),
       providerId: z.string(),
       shortcut: pageTranslationShortcutSchema,
+      autoTranslate: z.boolean(),
     }),
-    speak: z.object({ enabled: z.boolean() }),
+    speak: z.object({
+      enabled: z.boolean(),
+      autoPlay: z.boolean(),
+    }),
   }),
   customActions: z.array(z.any()),
 });

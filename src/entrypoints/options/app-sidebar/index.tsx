@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
+import { browser } from "wxt/browser";
 import { Icon } from "@/components/icon";
 import { useLocation, useNavigate } from "react-router";
 import { NAV_ITEMS } from "./nav-items";
@@ -55,11 +56,11 @@ export function AppSidebar() {
         {!collapsed && (
           <div className="flex items-center gap-2.5 flex-1 min-w-0">
             {/* 品牌图标 */}
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-primary shadow-[0_1px_3px_rgba(0,122,255,0.25)]">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04z" />
-              </svg>
-            </div>
+            <img
+              src={browser.runtime.getURL("/icon-96.png")}
+              alt="灵译"
+              className="h-7 w-7 shrink-0 rounded-[8px] object-contain"
+            />
             <div className="min-w-0">
               <h1 className="text-[13px] font-semibold leading-tight tracking-tight truncate">灵译</h1>
               <p className="text-[10px] text-muted-foreground leading-tight">Lingyi</p>

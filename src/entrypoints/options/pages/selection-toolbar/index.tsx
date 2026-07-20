@@ -26,6 +26,15 @@ export function SelectionToolbarPage() {
               features: { ...selectionToolbar.features, translate: { ...selectionToolbar.features.translate, enabled: v } },
             })} />
         </ConfigRow>
+        {selectionToolbar.features.translate.enabled && (
+          <ConfigRow label="自动翻译">
+            <Switch checked={selectionToolbar.features.translate.autoTranslate}
+              onCheckedChange={(v) => setSelectionToolbar({
+                ...selectionToolbar,
+                features: { ...selectionToolbar.features, translate: { ...selectionToolbar.features.translate, autoTranslate: v } },
+              })} />
+          </ConfigRow>
+        )}
         <ConfigRow label="朗读">
           <Switch checked={selectionToolbar.features.speak.enabled}
             onCheckedChange={(v) => setSelectionToolbar({
@@ -33,6 +42,15 @@ export function SelectionToolbarPage() {
               features: { ...selectionToolbar.features, speak: { ...selectionToolbar.features.speak, enabled: v } },
             })} />
         </ConfigRow>
+        {selectionToolbar.features.speak.enabled && (
+          <ConfigRow label="自动朗读">
+            <Switch checked={selectionToolbar.features.speak.autoPlay}
+              onCheckedChange={(v) => setSelectionToolbar({
+                ...selectionToolbar,
+                features: { ...selectionToolbar.features, speak: { ...selectionToolbar.features.speak, autoPlay: v } },
+              })} />
+          </ConfigRow>
+        )}
       </ConfigCard>
 
       <ConfigCard title="透明度" description="划选查译浮层背景透明度">

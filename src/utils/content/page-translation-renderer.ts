@@ -45,7 +45,7 @@ export interface AnnotationMountState {
   sourceId: string;
   textHash: string;
   host: HTMLElement;
-  status: "translated";
+  status: "loading" | "translated";
 }
 
 /** @deprecated Use ReadingSegment for Lingyi reading annotations. */
@@ -191,6 +191,91 @@ export function mountBilingualAnnotation(block: ReadingSegment, translation: str
   return host;
 }
 
+/**
+ * 挂载翻译加载状态占位符（显示旋转圆圈）
+ *
+ * 在翻译请求发出前调用，给用户即时反馈。
+ */
+export function mountBilingualLoadingPlaceholder(block: ReadingSegment, shadowStyles: string): HTMLElement | null {
+  if (!block.element.isConnected) return null;
+
+  const currentText = getSourceElementText(block.element);
+  if (createTextFingerprint(currentText) !== block.textHash) return null;
+
+  // 避免重复挂载 loading
+  const existingState = annotationMountState.get(block.element);
+  if (existingState?.textHash === block.textHash && existingState.host.isConnected) {
+    return existingState.host;
+  }
+
+  const existingHost = findExistingTranslationHost(block);
+  if (existingHost) {
+    annotationMountState.set(block.element, {
+      sourceElement: block.element,
+      sourceId: block.sourceId,
+      textHash: block.textHash,
+      host: existingHost,
+      status: existingHost.querySelector(".lingyi-loading") ? "loading" : "translated",
+    });
+    return existingHost;
+  }
+
+  const host = createLoadingHost(block, shadowStyles);
+  insertTranslationHost(block, host);
+
+  annotationMountState.set(block.element, {
+    sourceElement: block.element,
+    sourceId: block.sourceId,
+    textHash: block.textHash,
+    host,
+    status: "loading",
+  });
+
+  return host;
+}
+
+/**
+ * 更新加载中的占位符为实际译文
+ */
+export function updateLoadingPlaceholder(block: ReadingSegment, translation: string, _shadowStyles: string): HTMLElement | null {
+  if (!block.element.isConnected) return null;
+
+  const existingState = annotationMountState.get(block.element);
+  if (!existingState || existingState.textHash !== block.textHash) return null;
+
+  const host = existingState.host;
+  if (!host.isConnected) return null;
+
+  const shadow = host.shadowRoot;
+  if (!shadow) return null;
+
+  // 移除 loading 内容
+  const loadingContent = shadow.querySelector(".lingyi-loading-shell");
+  if (loadingContent) {
+    loadingContent.remove();
+  }
+
+  // 添加实际译文
+  const shell = document.createElement("span");
+  shell.className = "lingyi-translation-shell";
+
+  const prefix = document.createElement("span");
+  prefix.className = "lingyi-prefix";
+  prefix.textContent = "译";
+  shell.appendChild(prefix);
+
+  const translationElement = document.createElement("span");
+  translationElement.className = "lingyi-translation";
+  translationElement.textContent = translation;
+  shell.appendChild(translationElement);
+  shadow.appendChild(shell);
+
+  // 更新状态
+  existingState.status = "translated";
+
+  return host;
+}
+
 export function clearLingyiAnnotations(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>("[data-lingyi-translation-host='true']").forEach(host => host.remove());
 }
@@ -268,6 +353,91 @@ function createTranslationHost(block: ReadingSegment, translation: string, shado
   shadow.appendChild(shell);
 
   return host;
+}
+
+/**
+ * 创建加载状态占位符 host（显示旋转圆圈）
+ */
+function createLoadingHost(block: ReadingSegment, shadowStyles: string): HTMLElement {
+  const host = document.createElement("span");
+  host.className = "notranslate lingyi-translation-host";
+  host.setAttribute("data-lingyi-translation-host", "true");
+  host.setAttribute("data-lingyi-source-id", block.sourceId);
+  host.setAttribute("data-lingyi-text-hash", block.textHash);
+  host.setAttribute("translate", "no");
+  host.style.display = "block";
+  host.style.font = "inherit";
+  host.style.color = "inherit";
+  host.style.lineHeight = "inherit";
+  host.style.letterSpacing = "inherit";
+  host.style.textAlign = "inherit";
+  host.style.direction = "inherit";
+
+  const shadow = host.attachShadow({ mode: "open" });
+  const style = document.createElement("style");
+  style.textContent = shadowStyles + getLoadingCSS();
+  shadow.appendChild(style);
+
+  const loadingShell = document.createElement("span");
+  loadingShell.className = "lingyi-loading-shell";
+
+  const spinner = document.createElement("span");
+  spinner.className = "lingyi-spinner";
+  loadingShell.appendChild(spinner);
+
+  const text = document.createElement("span");
+  text.className = "lingyi-loading-text";
+  text.textContent = "翻译中...";
+  loadingShell.appendChild(text);
+
+  shadow.appendChild(loadingShell);
+
+  return host;
+}
+
+/**
+ * 生成 loading 状态的 CSS 样式
+ */
+function getLoadingCSS(): string {
+  return `
+    .lingyi-loading-shell {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      margin: 0.4em 0 0.72em;
+      padding: 0.4em 0.56em 0.44em 0.72em;
+      font-size: 0.85em;
+      color: var(--lingyi-text, inherit);
+      opacity: 0.6;
+    }
+    .lingyi-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(0, 122, 255, 0.18);
+      border-top-color: var(--lingyi-accent, #007aff);
+      border-radius: 50%;
+      animation: lingyi-spin 0.8s linear infinite;
+    }
+    .lingyi-loading-text {
+      color: var(--lingyi-text, inherit);
+      opacity: 0.7;
+    }
+    @keyframes lingyi-spin {
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-color-scheme: dark) {
+      .lingyi-spinner {
+        border-color: rgba(10, 132, 255, 0.22);
+        border-top-color: var(--lingyi-accent, #5eacff);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lingyi-spinner {
+        animation-duration: 0.001ms !important;
+      }
+    }
+  `;
 }
 
 function insertTranslationHost(block: ReadingSegment, host: HTMLElement): void {

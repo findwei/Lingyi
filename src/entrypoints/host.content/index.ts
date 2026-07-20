@@ -22,7 +22,8 @@ import {
   clearLingyiAnnotations,
   collectReadingSegments,
   countWords,
-  mountBilingualAnnotation,
+  mountBilingualLoadingPlaceholder,
+  updateLoadingPlaceholder,
   type ReadingSegment,
 } from "@/utils/content/page-translation-renderer";
 
@@ -418,6 +419,10 @@ async function translateReadingSegment(block: ReadingSegment, config: Config, la
       return;
     }
 
+    // 先显示 loading 状态
+    const shadowStyles = buildShadowStyles(config.translate.translationNodeStyle);
+    mountBilingualLoadingPlaceholder(block, shadowStyles);
+
     const cacheKey = await generateCacheKey(block.text, langConfig, config.translate.providerId);
     const translation = await sendMessage("enqueueTranslateRequest", {
       text: block.text,
@@ -426,7 +431,8 @@ async function translateReadingSegment(block: ReadingSegment, config: Config, la
       hash: cacheKey,
     });
 
-    mountBilingualAnnotation(block, translation, buildShadowStyles(config.translate.translationNodeStyle));
+    // 更新 loading 占位符为实际译文
+    updateLoadingPlaceholder(block, translation, shadowStyles);
   } catch (error) {
     logger.error("[ReadingRuntime] 翻译阅读片段失败:", error);
     window.dispatchEvent(new CustomEvent("lingyi:translationError", {

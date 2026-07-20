@@ -216,14 +216,14 @@ export function GeneralPage() {
       </ConfigCard>
 
       {/* Beta 体验 */}
-      <ConfigCard title="实验功能" description="提前体验开发中的新功能">
+      {/* <ConfigCard title="实验功能" description="提前体验开发中的新功能">
         <ConfigRow label="启用实验功能">
           <Switch
             checked={betaExperience.enabled}
             onCheckedChange={(checked) => setBetaExperience({ enabled: checked })}
           />
         </ConfigRow>
-      </ConfigCard>
+      </ConfigCard> */}
     </PageLayout>
   );
 }

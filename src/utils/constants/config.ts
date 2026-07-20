@@ -107,8 +107,8 @@ export const DEFAULT_CONFIG: Config = {
     disabledSelectionToolbarPatterns: [],
     opacity: 100,
     features: {
-      translate: { enabled: true, providerId: "microsoft-translate-default", shortcut: "" },
-      speak: { enabled: true },
+      translate: { enabled: true, providerId: "microsoft-translate-default", shortcut: "", autoTranslate: true },
+      speak: { enabled: true, autoPlay: true },
     },
     customActions: [],
   },

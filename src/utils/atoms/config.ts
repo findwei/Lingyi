@@ -2,15 +2,15 @@ import type { Config } from "@/types/config/config";
 import { atom } from "jotai";
 import { storage } from "#imports";
 import { DEFAULT_CONFIG, CONFIG_STORAGE_KEY } from "@/utils/constants/config";
+import { getLocalConfig } from "@/utils/config/storage";
 
 /** 顶层配置 atom — 以 structuredClone(DEFAULT_CONFIG) 为初始值 */
 export const configAtom = atom<Config>(structuredClone(DEFAULT_CONFIG));
 
-/** 从 storage.local 加载配置 */
+/** 从 storage.local 加载配置（含默认值合并，防止旧配置缺失新字段） */
 export async function loadConfig(): Promise<Config> {
   try {
-    const stored = await storage.getItem<Config>(`local:${CONFIG_STORAGE_KEY}`);
-    return stored ?? structuredClone(DEFAULT_CONFIG);
+    return await getLocalConfig();
   } catch {
     return structuredClone(DEFAULT_CONFIG);
   }

@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/github/license/findwei/lingyi)](./LICENSE)
 [![CI](https://github.com/findwei/lingyi/actions/workflows/ci.yml/badge.svg)](https://github.com/findwei/lingyi/actions/workflows/ci.yml)
 
-AI 驱动的浏览器翻译插件，支持 Chrome / Edge / Firefox。免费引擎开箱即用，也支持 25+ AI Provider 接入，让翻译更地道、更懂上下文。
+AI 驱动的浏览器翻译插件，支持 Chrome / Edge / Firefox。免费引擎开箱即用，也支持 32+ AI Provider 接入，让翻译更地道、更懂上下文。
 
 ---
 
@@ -48,7 +48,7 @@ AI 驱动的浏览器翻译插件，支持 Chrome / Edge / Firefox。免费引�
 
 ### 🎛️ 多引擎调度
 
-内置 **Microsoft Translator** 和 **Google Translate** 免费引擎，零配置开箱即用。同时支持接入 25+ AI Provider（OpenAI、Anthropic、DeepSeek、Gemini……），按需切换，质量和速度你自己掌控。
+内置 **Microsoft Translator** 和 **Google Translate** 免费引擎，零配置开箱即用。同时支持接入 32+ AI Provider（OpenAI、Anthropic、DeepSeek、Gemini……），按需切换，质量和速度你自己掌控。
 
 ### 🏠 本地运行
 

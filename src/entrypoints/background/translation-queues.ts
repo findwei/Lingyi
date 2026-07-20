@@ -17,8 +17,19 @@ import { CONFIG_STORAGE_KEY } from "@/utils/constants/config";
 
 // 全局队列实例
 let requestQueue: RequestQueue | null = null;
+let googleTranslateQueue: RequestQueue | null = null;
+let microsoftTranslateQueue: RequestQueue | null = null;
 let batchQueue: BatchQueue<LLMTranslateBatchData, string> | null = null;
 let microsoftBatchQueue: BatchQueue<TranslateBatchData, string> | null = null;
+
+// Google Translate 和 Microsoft Translator 的硬编码并发限制（防止账号被封）
+const NON_API_PROVIDER_QUEUE_CONFIG = {
+  capacity: 3,  // 最多 3 个并发请求
+  rate: 2,      // 每秒 2 个请求
+  timeoutMs: 30_000,
+  maxRetries: 3,
+  baseRetryDelayMs: 1_000,
+};
 
 interface TranslateBatchData {
   text: string;
@@ -46,7 +57,7 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
     return;
   }
 
-  // 创建请求队列
+  // 创建请求队列（用于 LLM 和其他 API provider）
   requestQueue = new RequestQueue({
     capacity: config.translate.requestQueueConfig.capacity,
     rate: config.translate.requestQueueConfig.rate,
@@ -54,6 +65,12 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
     maxRetries: 3,
     baseRetryDelayMs: 1_000,
   });
+
+  // 创建 Google Translate 专用队列（硬编码限制，防止账号被封）
+  googleTranslateQueue = new RequestQueue(NON_API_PROVIDER_QUEUE_CONFIG);
+
+  // 创建 Microsoft Translator 专用队列（硬编码限制，防止账号被封）
+  microsoftTranslateQueue = new RequestQueue(NON_API_PROVIDER_QUEUE_CONFIG);
 
   // 创建批处理队列
   batchQueue = new BatchQueue<LLMTranslateBatchData, string>({
@@ -120,7 +137,7 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
  * 加入翻译请求队列
  */
 export async function enqueueTranslateRequest(data: TranslateBatchData): Promise<string> {
-  if (!requestQueue || !batchQueue || !microsoftBatchQueue) {
+  if (!requestQueue || !batchQueue || !microsoftBatchQueue || !googleTranslateQueue || !microsoftTranslateQueue) {
     throw new Error("Translation queues not initialized");
   }
 
@@ -138,19 +155,36 @@ export async function enqueueTranslateRequest(data: TranslateBatchData): Promise
     return cached.translation;
   }
 
-  // 使用批处理队列（LLM provider / Microsoft）或普通队列（传统翻译 API）
-  const result = isLLMProviderConfig(data.providerConfig)
-    ? await batchQueue.enqueue({ ...data, providerConfig: data.providerConfig })
-    : data.providerConfig.provider === "microsoft-translate"
-      ? await microsoftBatchQueue.enqueue({ ...data, hash: cacheKey })
-      : await requestQueue.enqueue(async () => {
-        return translateWithProvider(
-          data.text,
-          data.langConfig,
-          data.providerConfig,
-          data.context
-        );
-      }, Date.now(), cacheKey);
+  // 根据 provider 类型选择队列
+  let result: string;
+
+  if (isLLMProviderConfig(data.providerConfig)) {
+    // LLM provider 使用批处理队列
+    result = await batchQueue.enqueue({ ...data, providerConfig: data.providerConfig });
+  } else if (data.providerConfig.provider === "microsoft-translate") {
+    // Microsoft Translator 使用专用批处理队列
+    result = await microsoftBatchQueue.enqueue({ ...data, hash: cacheKey });
+  } else if (data.providerConfig.provider === "google-translate") {
+    // Google Translate 使用专用队列（硬编码限制）
+    result = await googleTranslateQueue.enqueue(async () => {
+      return translateWithProvider(
+        data.text,
+        data.langConfig,
+        data.providerConfig,
+        data.context
+      );
+    }, Date.now(), cacheKey);
+  } else {
+    // 其他 provider 使用通用请求队列
+    result = await requestQueue.enqueue(async () => {
+      return translateWithProvider(
+        data.text,
+        data.langConfig,
+        data.providerConfig,
+        data.context
+      );
+    }, Date.now(), cacheKey);
+  }
 
   // 写入缓存
   await db.translationCache.put({
@@ -230,13 +264,18 @@ export function updateTranslationQueuesFromConfig(config: Config) {
 
 /**
  * 更新队列配置
+ *
+ * 注意：Google Translate 和 Microsoft Translator 使用硬编码的并发限制，
+ * 不受用户配置影响，以防止账号被封。
  */
 export function updateQueueConfig(config: {
   requestQueue?: Partial<Parameters<RequestQueue["setQueueOptions"]>[0]>;
   batchQueue?: Partial<Parameters<BatchQueue<LLMTranslateBatchData, string>["setBatchConfig"]>[0]>;
 }) {
   if (config.requestQueue && requestQueue) {
+    // 只更新通用请求队列（LLM 和其他 API provider）
     requestQueue.setQueueOptions(config.requestQueue);
+    // Google Translate 和 Microsoft Translator 使用硬编码限制，不更新
   }
   if (config.batchQueue && batchQueue) {
     batchQueue.setBatchConfig(config.batchQueue);
