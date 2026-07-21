@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵译 Lingyi - Privacy Policy</title>
+    <meta name="description" content="灵译隐私政策 / Lingyi Privacy Policy">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="background-blur"></div>
+
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="brand-icon">🌐</span>
+                <span class="brand-name">灵译</span>
+                <span class="brand-sub">Lingyi</span>
+            </div>
+            <div class="lang-switcher">
+                <button class="lang-btn active" data-lang="zh">中文</button>
+                <button class="lang-btn" data-lang="en">English</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 中文版本 -->
+        <article class="policy-content" id="content-zh" lang="zh-CN">
+            <section class="hero">
+                <h1>隐私政策</h1>
+                <p class="last-updated">最后更新日期：2026 年 7 月 21 日</p>
+            </section>
+
+            <section class="section">
+                <h2>1. 概述</h2>
+                <p>感谢您使用<strong>灵译（Lingyi）</strong>（以下简称"本扩展"）。本隐私政策说明我们如何收集、使用、存储和保护您的数据。</p>
+                <p>灵译是一款浏览器 AI 翻译扩展，所有数据处理均在您的<strong>本地浏览器</strong>中完成。我们<strong>没有</strong>自己的服务器，<strong>不会</strong>收集或上传您的任何数据。</p>
+            </section>
+
+            <section class="section">
+                <h2>2. 数据收集与存储</h2>
+
+                <h3>2.1 我们收集的数据</h3>
+                <p>本扩展<strong>不向任何远程服务器发送数据</strong>（除下文"第三方服务"部分所述）。所有数据均存储在您的浏览器本地：</p>
+                <table>
+                    <thead>
+                        <tr><th>数据类型</th><th>存储位置</th><th>说明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>配置信息</td><td><code>browser.storage.local</code></td><td>语言偏好、翻译模式、界面设置等</td></tr>
+                        <tr><td>API 密钥</td><td><code>browser.storage.local</code></td><td>您配置的第三方 AI 服务提供商 API 密钥</td></tr>
+                        <tr><td>翻译缓存</td><td>IndexedDB</td><td>已翻译内容的本地缓存，用于加速重复翻译</td></tr>
+                        <tr><td>待翻译文本</td><td>内存（临时）</td><td>您在网页上选中的或自动识别的需要翻译的文本</td></tr>
+                    </tbody>
+                </table>
+
+                <h3>2.2 我们<strong>不</strong>收集的数据</h3>
+                <ul class="check-list">
+                    <li class="cross">❌ 您的浏览历史记录</li>
+                    <li class="cross">❌ 您的 IP 地址</li>
+                    <li class="cross">❌ 您的设备信息</li>
+                    <li class="cross">❌ 您的地理位置</li>
+                    <li class="cross">❌ 您的个人信息（姓名、邮箱等）</li>
+                    <li class="cross">❌ 任何遥测或分析数据</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>3. API 密钥管理</h2>
+                <p>灵译支持您配置自己的 AI 服务提供商（如 Anthropic、OpenAI、Google 等）的 API 密钥。</p>
+                <ul>
+                    <li><strong>本地存储</strong>：API 密钥仅存储在您的浏览器 <code>storage.local</code> 中</li>
+                    <li><strong>不暴露</strong>：API 密钥不会在 DOM、消息传递或任何 UI 中暴露</li>
+                    <li><strong>仅发送给服务商</strong>：API 密钥仅在调用对应服务商 API 时随请求发送，不会被转发给任何第三方</li>
+                    <li><strong>安全执行</strong>：所有 API 调用均在浏览器后台服务工作者（Background Service Worker）中执行，避免在网页上下文中暴露</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>4. 第三方服务</h2>
+                <p>灵译本身不收集数据，但当您使用翻译功能时，待翻译文本会发送至您配置的 AI 服务提供商。</p>
+
+                <h3>4.1 支持的服务商</h3>
+                <p>灵译通过 Vercel AI SDK 支持 32+ 家 AI 服务提供商，包括但不限于：</p>
+                <ul class="tag-list">
+                    <li>Anthropic (Claude)</li>
+                    <li>OpenAI (GPT)</li>
+                    <li>Google (Gemini)</li>
+                    <li>Azure OpenAI</li>
+                    <li>Ollama（本地部署）</li>
+                    <li>其他用户自行配置的服务商</li>
+                </ul>
+
+                <h3>4.2 数据传输</h3>
+                <ul>
+                    <li>待翻译文本会从您的浏览器直接发送至<strong>您选择的服务商</strong>的 API 端点</li>
+                    <li>传输过程使用 HTTPS 加密</li>
+                    <li>服务商的数据处理政策由该服务商自行管理，请参阅其隐私政策</li>
+                </ul>
+
+                <h3>4.3 本地部署选项</h3>
+                <p>如果您使用 Ollama 等本地部署方案，翻译数据将<strong>完全不会离开您的设备</strong>，实现最高级别的隐私保护。</p>
+            </section>
+
+            <section class="section">
+                <h2>5. 数据共享与披露</h2>
+                <ul>
+                    <li><strong>不共享</strong>：我们<strong>不会</strong>将您的数据出售、出租或以其他方式共享给任何第三方</li>
+                    <li><strong>无广告</strong>：本扩展不包含任何广告或追踪代码</li>
+                    <li><strong>无分析</strong>：本扩展不集成任何数据分析服务（如 Google Analytics）</li>
+                    <li><strong>法律要求</strong>：由于我们不持有您的任何数据，因此不存在需要依法披露的数据</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>6. 数据安全</h2>
+                <ul>
+                    <li><strong>本地优先</strong>：所有敏感数据（如 API 密钥）均存储在浏览器加密存储中</li>
+                    <li><strong>沙箱隔离</strong>：内容脚本使用 Shadow DOM 完全隔离，防止与网页环境互相干扰</li>
+                    <li><strong>最小权限</strong>：本扩展仅申请实现翻译功能所必需的最小权限集</li>
+                    <li><strong>无远程代码</strong>：不从外部加载任何可执行代码</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>7. 数据删除</h2>
+                <p>您可以随时通过以下方式删除本扩展产生的所有数据：</p>
+                <ol>
+                    <li><strong>卸载扩展</strong>：在浏览器扩展管理页面卸载灵译，所有本地数据将被自动清除</li>
+                    <li><strong>手动清除</strong>：在扩展设置页面清除翻译缓存</li>
+                    <li><strong>浏览器数据管理</strong>：通过浏览器的"清除浏览数据"功能清除扩展存储的数据</li>
+                </ol>
+            </section>
+
+            <section class="section">
+                <h2>8. 未成年人保护</h2>
+                <p>本扩展面向所有年龄段用户。由于本扩展不收集任何个人数据，因此无需对未成年人进行特殊保护。</p>
+            </section>
+
+            <section class="section">
+                <h2>9. 隐私政策变更</h2>
+                <ul>
+                    <li>本隐私政策如有更新，将在本页面发布并更新"最后更新日期"</li>
+                    <li>重大变更将通过扩展更新日志或浏览器扩展管理页面通知您</li>
+                    <li>建议您定期查看本政策以了解最新信息</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>10. 联系我们</h2>
+                <p>如有任何关于本隐私政策或数据处理的疑问，欢迎通过以下方式联系我们：</p>
+                <ul>
+                    <li><strong>GitHub Issues</strong>：<a href="https://github.com/findwei/Lingyi/issues" target="_blank" rel="noopener">https://github.com/findwei/Lingyi/issues</a></li>
+                    <li><strong>电子邮件</strong>：findwei@example.com（请替换为实际邮箱）</li>
+                </ul>
+            </section>
+
+            <footer class="policy-footer">
+                <p><strong>灵译（Lingyi）</strong> — 懂语境的浏览器翻译助手</p>
+                <p class="tagline">让网页翻译，更懂上下文</p>
+            </footer>
+        </article>
+
+        <!-- English Version -->
+        <article class="policy-content hidden" id="content-en" lang="en">
+            <section class="hero">
+                <h1>Privacy Policy</h1>
+                <p class="last-updated">Last Updated: July 21, 2026</p>
+            </section>
+
+            <section class="section">
+                <h2>1. Introduction</h2>
+                <p>Thank you for using <strong>Lingyi</strong> (hereinafter referred to as "this Extension"). This Privacy Policy explains how we collect, use, store, and protect your data.</p>
+                <p>Lingyi is a browser-based AI translation extension. All data processing occurs entirely within your <strong>local browser</strong>. We operate <strong>no</strong> servers of our own and <strong>do not</strong> collect or upload any of your data.</p>
+            </section>
+
+            <section class="section">
+                <h2>2. Data Collection &amp; Storage</h2>
+
+                <h3>2.1 Data We Collect</h3>
+                <p>This Extension <strong>does not send any data to any remote server</strong> (except as described in the "Third-Party Services" section below). All data is stored locally in your browser:</p>
+                <table>
+                    <thead>
+                        <tr><th>Data Type</th><th>Storage Location</th><th>Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Configuration</td><td><code>browser.storage.local</code></td><td>Language preferences, translation modes, UI settings, etc.</td></tr>
+                        <tr><td>API Keys</td><td><code>browser.storage.local</code></td><td>API keys for third-party AI service providers you configure</td></tr>
+                        <tr><td>Translation Cache</td><td>IndexedDB</td><td>Local cache of translated content to speed up repeated translations</td></tr>
+                        <tr><td>Text to Translate</td><td>Memory (temporary)</td><td>Text you select or is automatically identified for translation on web pages</td></tr>
+                    </tbody>
+                </table>
+
+                <h3>2.2 Data We <strong>Do Not</strong> Collect</h3>
+                <ul class="check-list">
+                    <li class="cross">❌ Your browsing history</li>
+                    <li class="cross">❌ Your IP address</li>
+                    <li class="cross">❌ Your device information</li>
+                    <li class="cross">❌ Your geographic location</li>
+                    <li class="cross">❌ Your personal information (name, email, etc.)</li>
+                    <li class="cross">❌ Any telemetry or analytics data</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>3. API Key Management</h2>
+                <p>Lingyi allows you to configure your own API keys for AI service providers (such as Anthropic, OpenAI, Google, etc.).</p>
+                <ul>
+                    <li><strong>Local Storage</strong>: API keys are stored exclusively in your browser's <code>storage.local</code></li>
+                    <li><strong>No Exposure</strong>: API keys are never exposed in the DOM, message passing, or any UI</li>
+                    <li><strong>Provider-Only Transmission</strong>: API keys are sent only to the corresponding service provider's API endpoint when making requests; they are never forwarded to any third party</li>
+                    <li><strong>Secure Execution</strong>: All API calls are executed in the Background Service Worker, preventing exposure in the web page context</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>4. Third-Party Services</h2>
+                <p>While Lingyi itself does not collect data, when you use the translation feature, the text to be translated is sent to your configured AI service provider.</p>
+
+                <h3>4.1 Supported Providers</h3>
+                <p>Lingyi supports 32+ AI service providers via the Vercel AI SDK, including but not limited to:</p>
+                <ul class="tag-list">
+                    <li>Anthropic (Claude)</li>
+                    <li>OpenAI (GPT)</li>
+                    <li>Google (Gemini)</li>
+                    <li>Azure OpenAI</li>
+                    <li>Ollama (self-hosted)</li>
+                    <li>Other user-configured providers</li>
+                </ul>
+
+                <h3>4.2 Data Transmission</h3>
+                <ul>
+                    <li>Text to be translated is sent directly from your browser to the API endpoint of <strong>your chosen provider</strong></li>
+                    <li>All transmissions are encrypted via HTTPS</li>
+                    <li>Each provider's data handling practices are governed by that provider's own policies; please refer to their respective privacy policies</li>
+                </ul>
+
+                <h3>4.3 Local Deployment Option</h3>
+                <p>If you use a self-hosted solution such as Ollama, translation data will <strong>never leave your device</strong>, providing the highest level of privacy protection.</p>
+            </section>
+
+            <section class="section">
+                <h2>5. Data Sharing &amp; Disclosure</h2>
+                <ul>
+                    <li><strong>No Sharing</strong>: We <strong>do not</strong> sell, rent, or otherwise share your data with any third party</li>
+                    <li><strong>No Ads</strong>: This Extension contains no advertisements or tracking code</li>
+                    <li><strong>No Analytics</strong>: This Extension does not integrate any data analytics services (e.g., Google Analytics)</li>
+                    <li><strong>Legal Requirements</strong>: Since we do not hold any of your data, there is no data to disclose under legal requirements</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>6. Data Security</h2>
+                <ul>
+                    <li><strong>Local First</strong>: All sensitive data (such as API keys) is stored in the browser's encrypted storage</li>
+                    <li><strong>Sandbox Isolation</strong>: Content scripts are fully isolated using Shadow DOM, preventing interference with the web page environment</li>
+                    <li><strong>Minimal Permissions</strong>: This Extension requests only the minimum permissions necessary to implement translation functionality</li>
+                    <li><strong>No Remote Code</strong>: No executable code is loaded from external sources</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>7. Data Deletion</h2>
+                <p>You can delete all data generated by this Extension at any time through the following methods:</p>
+                <ol>
+                    <li><strong>Uninstall the Extension</strong>: Uninstall Lingyi from your browser's extension management page; all local data will be automatically cleared</li>
+                    <li><strong>Manual Clearance</strong>: Clear the translation cache from the Extension's settings page</li>
+                    <li><strong>Browser Data Management</strong>: Use your browser's "Clear browsing data" feature to clear data stored by the Extension</li>
+                </ol>
+            </section>
+
+            <section class="section">
+                <h2>8. Protection of Minors</h2>
+                <p>This Extension is intended for users of all ages. Since this Extension does not collect any personal data, no special protection for minors is required.</p>
+            </section>
+
+            <section class="section">
+                <h2>9. Changes to This Privacy Policy</h2>
+                <ul>
+                    <li>If this Privacy Policy is updated, it will be published on this page with the "Last Updated" date revised</li>
+                    <li>Significant changes will be notified via the Extension's changelog or your browser's extension management page</li>
+                    <li>You are encouraged to review this policy periodically to stay informed of the latest information</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2>10. Contact Us</h2>
+                <p>If you have any questions regarding this Privacy Policy or data handling, please contact us through the following channels:</p>
+                <ul>
+                    <li><strong>GitHub Issues</strong>: <a href="https://github.com/findwei/Lingyi/issues" target="_blank" rel="noopener">https://github.com/findwei/Lingyi/issues</a></li>
+                    <li><strong>Email</strong>: findwei@example.com (please replace with your actual email address)</li>
+                </ul>
+            </section>
+
+            <footer class="policy-footer">
+                <p><strong>Lingyi</strong> — A browser translation assistant that understands context</p>
+                <p class="tagline">Making web translation understand context better</p>
+            </footer>
+        </article>
+    </main>
+
+    <script>
+        // 语言切换
+        const langBtns = document.querySelectorAll('.lang-btn');
+        const contents = document.querySelectorAll('.policy-content');
+
+        langBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const lang = btn.dataset.lang;
+
+                // 更新按钮状态
+                langBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // 切换内容
+                contents.forEach(c => {
+                    if (c.id === `content-${lang}`) {
+                        c.classList.remove('hidden');
+                    } else {
+                        c.classList.add('hidden');
+                    }
+                });
+
+                // 更新 html lang 属性
+                document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+            });
+        });
+
+        // 平滑滚动到锚点（如果有）
+        if (window.location.hash) {
+            const target = document.querySelector(window.location.hash);
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
