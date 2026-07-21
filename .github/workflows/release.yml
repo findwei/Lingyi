@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Validate release metadata
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="$(node -p "require('./package.json').version")"
+
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "Tag $TAG does not match package.json version v$VERSION"
+            exit 1
+          fi
+
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "package.json version $VERSION must use stable semver format X.Y.Z"
+            exit 1
+          fi
+
+          if ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
+            echo "CHANGELOG.md does not contain a release section for $VERSION"
+            exit 1
+          fi
+
+      - name: Type check
+        run: pnpm type-check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build Chrome and Firefox
+        run: |
+          pnpm build
+          pnpm build:firefox
+
+      - name: Package Chrome and Firefox zips
+        run: |
+          pnpm zip
+          pnpm zip:firefox
+
+      - name: Verify release artifacts
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          CHROME_ZIP=".output/lingyi-${VERSION}-chrome.zip"
+          FIREFOX_ZIP=".output/lingyi-${VERSION}-firefox.zip"
+
+          test -s "$CHROME_ZIP"
+          test -s "$FIREFOX_ZIP"
+
+          unzip -l "$CHROME_ZIP" | grep -q 'manifest.json'
+          unzip -l "$FIREFOX_ZIP" | grep -q 'manifest.json'
+
+          export EXPECTED_VERSION="$VERSION"
+
+          unzip -p "$CHROME_ZIP" manifest.json | node -e "
+            const fs = require('node:fs');
+            const manifest = JSON.parse(fs.readFileSync(0, 'utf8'));
+            if (manifest.version !== process.env.EXPECTED_VERSION) {
+              console.error(\`Chrome manifest version \${manifest.version} != \${process.env.EXPECTED_VERSION}\`);
+              process.exit(1);
+            }
+          "
+
+          unzip -p "$FIREFOX_ZIP" manifest.json | node -e "
+            const fs = require('node:fs');
+            const manifest = JSON.parse(fs.readFileSync(0, 'utf8'));
+            if (manifest.version !== process.env.EXPECTED_VERSION) {
+              console.error(\`Firefox manifest version \${manifest.version} != \${process.env.EXPECTED_VERSION}\`);
+              process.exit(1);
+            }
+          "
+
+      - name: Extract release notes
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+
+          awk "
+            /^## \\[$VERSION\\]/ { found=1; next }
+            /^## \\[/ && found { exit }
+            found { print }
+          " CHANGELOG.md > release-notes.md
+
+          test -s release-notes.md
+
+      - name: Create GitHub Release and upload assets
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="${GITHUB_REF_NAME}"
+          CHROME_ZIP=".output/lingyi-${VERSION}-chrome.zip"
+          FIREFOX_ZIP=".output/lingyi-${VERSION}-firefox.zip"
+
+          gh release create "$TAG" \
+            "$CHROME_ZIP" \
+            "$FIREFOX_ZIP" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "$TAG" \
+            --notes-file release-notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
