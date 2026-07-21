@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "@/utils/constants/config";
 import {
   detectTextLanguage,
+  getConfidentDetectedLanguageCode,
   normalizeLanguageCode,
   resolveEffectiveLangConfig,
   shouldSkipTextTranslation,
@@ -51,6 +52,18 @@ describe("language-detection", () => {
     const result = resolveEffectiveLangConfig(DEFAULT_CONFIG.language, null);
 
     expect(result).toEqual({ sourceCode: "auto", targetCode: "cmn" });
+  });
+
+  it("test_getConfidentDetectedLanguageCode_confidentResult_returnsCode", () => {
+    expect(getConfidentDetectedLanguageCode({ code: "eng", confidence: 0.65, source: "text" })).toBe("eng");
+  });
+
+  it("test_getConfidentDetectedLanguageCode_lowConfidence_returnsNull", () => {
+    expect(getConfidentDetectedLanguageCode({ code: "eng", confidence: 0.64, source: "text" })).toBeNull();
+  });
+
+  it("test_getConfidentDetectedLanguageCode_missingCode_returnsNull", () => {
+    expect(getConfidentDetectedLanguageCode({ code: null, confidence: 0.9, source: "unknown" })).toBeNull();
   });
 
   it("test_shouldSkipTextTranslation_targetLanguageLongText_returnsTrue", () => {

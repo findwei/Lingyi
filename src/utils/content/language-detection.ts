@@ -15,6 +15,9 @@ export interface LanguageMetadataCandidate {
   source: string;
 }
 
+/** 自动源语言检测采用的最低可信度，避免低置信度结果误导用户或请求。 */
+export const MIN_AUTO_SOURCE_CONFIDENCE = 0.65;
+
 const LANGUAGE_CODE_MAP: Record<string, string> = {
   zh: "cmn",
   zho: "cmn",
@@ -261,14 +264,26 @@ export function resolveEffectiveLangConfig(
   language: Language,
   detectedLanguage: LanguageDetectionResult | null | undefined,
 ): { sourceCode: string; targetCode: string } {
-  const detectedCode = detectedLanguage?.confidence && detectedLanguage.confidence >= 0.65
-    ? detectedLanguage.code
-    : null;
+  const detectedCode = getConfidentDetectedLanguageCode(detectedLanguage);
 
   return {
     sourceCode: language.sourceCode === "auto" && detectedCode ? detectedCode : language.sourceCode,
     targetCode: language.targetCode,
   };
+}
+
+/**
+ * 提取可用于自动源语言展示和请求的高置信度检测语言码。
+ *
+ * @param detectedLanguage 页面语言检测结果。
+ * @returns 达到自动检测可信度阈值的语言码；否则返回 null。
+ */
+export function getConfidentDetectedLanguageCode(
+  detectedLanguage: LanguageDetectionResult | null | undefined,
+): string | null {
+  return detectedLanguage?.code && detectedLanguage.confidence >= MIN_AUTO_SOURCE_CONFIDENCE
+    ? detectedLanguage.code
+    : null;
 }
 
 /**

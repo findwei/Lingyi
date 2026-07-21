@@ -105,16 +105,18 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
   });
 
   // 创建 Microsoft 免费翻译批处理队列
+  // 注意：Microsoft Edge 免费 token 限速严格（~10 req/min），必须使用保守的 microsoftTranslateQueue
+  // batchDelay 拉长、批次缩小，避免触发 429
   microsoftBatchQueue = new BatchQueue<TranslateBatchData, string>({
-    maxCharactersPerBatch: config.translate.batchQueueConfig.maxCharactersPerBatch,
-    maxItemsPerBatch: config.translate.batchQueueConfig.maxItemsPerBatch,
-    batchDelay: 100,
+    maxCharactersPerBatch: Math.min(config.translate.batchQueueConfig.maxCharactersPerBatch, 1500),
+    maxItemsPerBatch: Math.min(config.translate.batchQueueConfig.maxItemsPerBatch, 3),
+    batchDelay: 500,
     maxRetries: 0,
     getBatchKey: (data) => `${data.providerConfig.id}-${data.langConfig.sourceCode}-${data.langConfig.targetCode}`,
     getCharacters: (data) => data.text.length,
     executeBatch: async (items, batchKey) => {
-      if (!requestQueue) throw new Error("Translation queues not initialized");
-      return requestQueue.enqueue(
+      if (!microsoftTranslateQueue) throw new Error("Translation queues not initialized");
+      return microsoftTranslateQueue.enqueue(
         () => microsoftTranslateBatch(items.map(item => item.text), items[0].langConfig),
         Date.now(),
         `microsoft-batch:${batchKey}:${items.map(item => item.hash ?? item.text).join("|")}`,

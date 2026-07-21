@@ -1,20 +1,5 @@
 import type { Config } from "@/types/config/config";
 
-const BLOCK_TAGS = new Set([
-  "p",
-  "li",
-  "blockquote",
-  "figcaption",
-  "td",
-  "th",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-]);
-
 const SKIPPED_TAGS = new Set([
   "script",
   "style",
@@ -24,12 +9,13 @@ const SKIPPED_TAGS = new Set([
   "input",
   "textarea",
   "select",
-  "button",
   "svg",
   "canvas",
 ]);
 
-const INTERACTIVE_SELECTOR = "a, button, input, textarea, select, option, label, summary";
+// 注意：<a> 和 <button> 的可见文本需要被翻译，所以不在此列表中
+// 仅保留表单控件（用户不可直接编辑其显示文本）和其他非文本元素
+const INTERACTIVE_SELECTOR = "input, textarea, select, option, label, summary";
 const LINGYI_HOST_SELECTOR = "[data-lingyi-translation-host='true'], .lingyi-translation-host";
 
 export interface ReadingSegment {
@@ -69,6 +55,19 @@ export function countWords(text: string): number {
 }
 
 /**
+ * 按翻译触发语义计数：CJK 短词信息密度高，按 2 个字符权重计算。
+ */
+export function countTranslationCharacters(text: string): number {
+  const normalizedText = normalizeSourceText(text);
+  let count = 0;
+  for (const char of normalizedText) {
+    if (/\s/.test(char)) continue;
+    count += /[㐀-鿿぀-ヿ가-힯]/u.test(char) ? 2 : 1;
+  }
+  return count;
+}
+
+/**
  * 生成轻量稳定 hash，仅用于页面内译文节点幂等标记。
  */
 export function createTextFingerprint(text: string): string {
@@ -81,7 +80,10 @@ export function createTextFingerprint(text: string): string {
 }
 
 /**
- * 收集自然阅读块，避免逐个替换 Text 节点导致宿主 DOM 被破坏。
+ * 收集自然阅读块。
+ *
+ * 每个直接包含文本的元素作为独立的翻译单元，
+ * 译文 span 直接放在该元素内部紧跟原文之后。
  */
 export function collectReadingSegments(root: ParentNode, config: Config): ReadingSegment[] {
   const ownerDocument = root instanceof Document ? root : root.ownerDocument;
@@ -94,9 +96,6 @@ export function collectReadingSegments(root: ParentNode, config: Config): Readin
       const parent = node.parentElement;
       if (!parent || shouldSkipElement(parent)) return NodeFilter.FILTER_REJECT;
 
-      const block = findSourceBlock(parent);
-      if (!block || shouldSkipElement(block)) return NodeFilter.FILTER_REJECT;
-
       const text = normalizeSourceText(node.textContent ?? "");
       return text ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
     },
@@ -105,16 +104,13 @@ export function collectReadingSegments(root: ParentNode, config: Config): Readin
   let node: Text | null;
   while ((node = walker.nextNode() as Text | null)) {
     const parent = node.parentElement;
-    if (!parent) continue;
+    if (!parent || candidates.has(parent)) continue;
 
-    const block = findSourceBlock(parent);
-    if (!block || candidates.has(block)) continue;
+    const text = getSourceElementText(parent);
+    if (countTranslationCharacters(text) < config.translate.page.minCharactersPerNode) continue;
+    if (countWords(text) < config.translate.page.minWordsPerNode && !containsDenseScriptText(text)) continue;
 
-    const text = getSourceElementText(block);
-    if (text.length < config.translate.page.minCharactersPerNode) continue;
-    if (countWords(text) < config.translate.page.minWordsPerNode) continue;
-
-    candidates.set(block, text);
+    candidates.set(parent, text);
   }
 
   const occurrences = new Map<string, number>();
@@ -136,22 +132,25 @@ export function collectReadingSegments(root: ParentNode, config: Config): Readin
 /** @deprecated Use collectReadingSegments for Lingyi reading annotations. */
 export const collectSourceBlocks = collectReadingSegments;
 
+/**
+ * 获取元素的原文文本，仅收集直接子文本节点。
+ *
+ * 每个元素作为独立的翻译单元，因此只取直接文本，不递归进入子元素。
+ * 子元素（如 <em>、<a>）会作为自己的翻译单元被单独收集。
+ */
 export function getSourceElementText(element: HTMLElement): string {
   const parts: string[] = [];
-  const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const parent = node.parentElement;
-      if (!parent || parent.closest(LINGYI_HOST_SELECTOR)) return NodeFilter.FILTER_REJECT;
-      return NodeFilter.FILTER_ACCEPT;
-    },
-  });
-
-  let node: Text | null;
-  while ((node = walker.nextNode() as Text | null)) {
-    parts.push(node.textContent ?? "");
+  for (const child of element.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      const text = child.textContent ?? "";
+      if (text.trim()) parts.push(text);
+    }
   }
-
   return normalizeSourceText(parts.join(" "));
+}
+
+export function containsDenseScriptText(text: string): boolean {
+  return /[㐀-鿿぀-ヿ가-힯]/u.test(text);
 }
 
 export function mountBilingualAnnotation(block: ReadingSegment, translation: string, shadowStyles: string): HTMLElement | null {
@@ -256,19 +255,7 @@ export function updateLoadingPlaceholder(block: ReadingSegment, translation: str
   }
 
   // 添加实际译文
-  const shell = document.createElement("span");
-  shell.className = "lingyi-translation-shell";
-
-  const prefix = document.createElement("span");
-  prefix.className = "lingyi-prefix";
-  prefix.textContent = "译";
-  shell.appendChild(prefix);
-
-  const translationElement = document.createElement("span");
-  translationElement.className = "lingyi-translation";
-  translationElement.textContent = translation;
-  shell.appendChild(translationElement);
-  shadow.appendChild(shell);
+  appendTranslationContent(shadow, translation);
 
   // 更新状态
   existingState.status = "translated";
@@ -298,24 +285,14 @@ export function shouldSkipElement(element: Element): boolean {
   return false;
 }
 
-function findSourceBlock(element: HTMLElement): HTMLElement | null {
-  let current: HTMLElement | null = element;
-  while (current && current !== document.body) {
-    if (BLOCK_TAGS.has(current.tagName.toLowerCase())) return current;
-    current = current.parentElement;
-  }
-
-  return element.closest<HTMLElement>("article, section, main") ?? element;
-}
-
 function findExistingTranslationHost(block: ReadingSegment): HTMLElement | null {
   const selector = `[data-lingyi-source-id='${CSS.escape(block.sourceId)}'][data-lingyi-text-hash='${CSS.escape(block.textHash)}']`;
-  if (block.placement === "inside") {
-    return block.element.querySelector<HTMLElement>(selector);
-  }
+  // 译文 span 作为 block 的子节点，紧贴原文本内容之后
+  return block.element.querySelector<HTMLElement>(selector);
+}
 
-  const nextElement = block.element.nextElementSibling;
-  return nextElement?.matches(selector) ? nextElement as HTMLElement : null;
+export function shouldRenderTranslationAsBlock(sourceElement: HTMLElement): boolean {
+  return sourceElement.tagName.toLowerCase() === "p";
 }
 
 function createTranslationHost(block: ReadingSegment, translation: string, shadowStyles: string): HTMLElement {
@@ -325,7 +302,10 @@ function createTranslationHost(block: ReadingSegment, translation: string, shado
   host.setAttribute("data-lingyi-source-id", block.sourceId);
   host.setAttribute("data-lingyi-text-hash", block.textHash);
   host.setAttribute("translate", "no");
-  host.style.display = "block";
+  if (shouldRenderTranslationAsBlock(block.element)) {
+    host.setAttribute("data-lingyi-display", "block");
+    host.style.display = "block";
+  }
   host.style.font = "inherit";
   host.style.color = "inherit";
   host.style.lineHeight = "inherit";
@@ -338,21 +318,20 @@ function createTranslationHost(block: ReadingSegment, translation: string, shado
   style.textContent = shadowStyles;
   shadow.appendChild(style);
 
+  appendTranslationContent(shadow, translation);
+
+  return host;
+}
+
+function appendTranslationContent(shadow: ShadowRoot, translation: string): void {
   const shell = document.createElement("span");
   shell.className = "lingyi-translation-shell";
-
-  const prefix = document.createElement("span");
-  prefix.className = "lingyi-prefix";
-  prefix.textContent = "译";
-  shell.appendChild(prefix);
 
   const translationElement = document.createElement("span");
   translationElement.className = "lingyi-translation";
   translationElement.textContent = translation;
   shell.appendChild(translationElement);
   shadow.appendChild(shell);
-
-  return host;
 }
 
 /**
@@ -365,7 +344,10 @@ function createLoadingHost(block: ReadingSegment, shadowStyles: string): HTMLEle
   host.setAttribute("data-lingyi-source-id", block.sourceId);
   host.setAttribute("data-lingyi-text-hash", block.textHash);
   host.setAttribute("translate", "no");
-  host.style.display = "block";
+  if (shouldRenderTranslationAsBlock(block.element)) {
+    host.setAttribute("data-lingyi-display", "block");
+    host.style.display = "block";
+  }
   host.style.font = "inherit";
   host.style.color = "inherit";
   host.style.lineHeight = "inherit";
@@ -441,5 +423,6 @@ function getLoadingCSS(): string {
 }
 
 function insertTranslationHost(block: ReadingSegment, host: HTMLElement): void {
+  // 将译文 span 作为 block 的最后一个子节点，紧贴原内容文本之后
   block.element.appendChild(host);
 }

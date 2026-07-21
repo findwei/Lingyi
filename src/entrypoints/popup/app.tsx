@@ -1,10 +1,24 @@
+import { useEffect, useMemo, useState } from "react";
 import { useAtom } from "jotai";
 import { Icon } from "@/components/icon";
 import { configFieldsAtomMap } from "@/utils/atoms/config";
 import { Select, SelectItem, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { getLanguageLabel } from "@/utils/constants/languages";
+import { getConfidentDetectedLanguageCode } from "@/utils/content/language-detection";
+import type { LanguageDetectionResult } from "@/utils/content/language-detection";
 import { browser } from "#imports";
+
+type PageLanguageDetectionResponse =
+  | { ok: true; result: LanguageDetectionResult }
+  | { ok: false; error?: string };
+
+type PopupLanguageDetectionState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "detected"; result: LanguageDetectionResult }
+  | { status: "unavailable" };
 
 /**
  * 灵译 Popup — Frosted Glass 快捷控制面板
@@ -17,6 +31,55 @@ import { browser } from "#imports";
 export default function App() {
   const [language, setLanguage] = useAtom(configFieldsAtomMap.language);
   const [translate, setTranslate] = useAtom(configFieldsAtomMap.translate);
+  const [pageLanguageDetection, setPageLanguageDetection] = useState<PopupLanguageDetectionState>({ status: "idle" });
+
+  useEffect(() => {
+    if (language.sourceCode !== "auto") {
+      setPageLanguageDetection({ status: "idle" });
+      return;
+    }
+
+    let cancelled = false;
+
+    async function detectActiveTabLanguage() {
+      setPageLanguageDetection({ status: "loading" });
+
+      try {
+        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+        if (!tab?.id) {
+          if (!cancelled) setPageLanguageDetection({ status: "unavailable" });
+          return;
+        }
+
+        const response = await browser.tabs.sendMessage(tab.id, { type: "detectPageLanguage" }) as PageLanguageDetectionResponse | undefined;
+        if (cancelled) return;
+
+        if (response?.ok) {
+          setPageLanguageDetection({ status: "detected", result: response.result });
+          return;
+        }
+
+        setPageLanguageDetection({ status: "unavailable" });
+      } catch {
+        if (!cancelled) setPageLanguageDetection({ status: "unavailable" });
+      }
+    }
+
+    void detectActiveTabLanguage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [language.sourceCode]);
+
+  const pageLanguageHint = useMemo(() => {
+    if (language.sourceCode !== "auto" || pageLanguageDetection.status === "idle") return null;
+    if (pageLanguageDetection.status === "loading") return "正在检测当前页面语言…";
+    if (pageLanguageDetection.status === "unavailable") return "当前页面：无法检测";
+
+    const detectedCode = getConfidentDetectedLanguageCode(pageLanguageDetection.result);
+    return detectedCode ? `当前页面：${getLanguageLabel(detectedCode)}` : "当前页面：未识别";
+  }, [language.sourceCode, pageLanguageDetection]);
 
   const handleOpenOptions = async () => {
     await browser.tabs.create({ url: browser.runtime.getURL("/options.html") });
@@ -65,6 +128,11 @@ export default function App() {
                 </SelectContent>
               </Select>
             </div>
+            {pageLanguageHint && (
+              <div className="mt-1 text-right text-[10px] leading-tight text-[var(--color-text-tertiary)]">
+                {pageLanguageHint}
+              </div>
+            )}
             <div className="my-2 h-px bg-white/18" />
             <div className="flex items-center justify-between gap-3 min-h-[34px]">
               <Label className="text-[12px] text-[var(--color-text-secondary)]">目标语言</Label>

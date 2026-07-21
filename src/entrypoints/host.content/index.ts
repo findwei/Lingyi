@@ -21,6 +21,8 @@ import type { LanguageDetectionResult } from "@/utils/content/language-detection
 import {
   clearLingyiAnnotations,
   collectReadingSegments,
+  containsDenseScriptText,
+  countTranslationCharacters,
   countWords,
   mountBilingualLoadingPlaceholder,
   updateLoadingPlaceholder,
@@ -84,7 +86,6 @@ function buildShadowStyles(styleConfig: TranslationNodeStyleConfig): string {
 
   return `
     :host {
-      display: block;
       color: inherit;
       font: inherit;
       line-height: inherit;
@@ -96,37 +97,28 @@ function buildShadowStyles(styleConfig: TranslationNodeStyleConfig): string {
       --lingyi-bg: rgba(0, 122, 255, 0.032);
       --lingyi-text: inherit;
     }
-    .lingyi-translation-shell {
+    :host([data-lingyi-display="block"]) {
       display: block;
-      margin: 0.4em 0 0.72em;
-      padding: 0.4em 0.56em 0.44em 0.72em;
+    }
+    :host([data-lingyi-display="block"]) .lingyi-translation-shell {
+      display: block;
+      margin: 0.28em 0 0.58em;
+    }
+    .lingyi-translation-shell {
+      padding: 0;
       font-size: 0.92em;
       font: inherit;
       line-height: 1.58;
-      color: inherit;
-      border-left: 2px solid var(--lingyi-accent-dim);
-      background: var(--lingyi-bg);
-      border-radius: 0 4px 4px 0;
       overflow-wrap: anywhere;
       word-break: normal;
       user-select: text;
       text-decoration-skip-ink: auto;
     }
-    .lingyi-prefix {
-      display: inline-block;
-      margin-right: 0.32em;
-      font-size: 0.78em;
-      font-weight: 500;
-      color: var(--lingyi-accent);
-      opacity: 0.68;
-      user-select: none;
-      vertical-align: middle;
-      letter-spacing: 0.02em;
-    }
     .lingyi-translation {
-      color: inherit;
+      color: var(--lingyi-accent);
       font: inherit;
       font-style: normal;
+      font-weight: 500;
       ${translationLight}
     }
     @media (prefers-color-scheme: dark) {
@@ -243,16 +235,29 @@ function registerPageTranslationHandler() {
   pageTranslationHandlerRegistered = true;
 
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (!isTranslatePageMessage(message)) return false;
+    if (isTranslatePageMessage(message)) {
+      void runManualPageTranslation()
+        .then(() => sendResponse({ ok: true }))
+        .catch((error) => {
+          logger.error("[ReadingRuntime] 手动页面翻译失败:", error);
+          sendResponse({ ok: false, error: (error as Error).message });
+        });
 
-    void runManualPageTranslation()
-      .then(() => sendResponse({ ok: true }))
-      .catch((error) => {
-        logger.error("[ReadingRuntime] 手动页面翻译失败:", error);
-        sendResponse({ ok: false, error: (error as Error).message });
-      });
+      return true;
+    }
 
-    return true;
+    if (isDetectPageLanguageMessage(message)) {
+      void getPageLanguageDetection()
+        .then((result) => sendResponse({ ok: true, result }))
+        .catch((error) => {
+          logger.error("[ReadingRuntime] 页面语言检测失败:", error);
+          sendResponse({ ok: false, error: (error as Error).message });
+        });
+
+      return true;
+    }
+
+    return false;
   });
 
   window.addEventListener("lingyi:translatePage", () => {
@@ -314,6 +319,10 @@ function isTranslatePageMessage(message: unknown): message is { type: "translate
   return typeof message === "object" && message !== null && "type" in message && message.type === "translatePage";
 }
 
+function isDetectPageLanguageMessage(message: unknown): message is { type: "detectPageLanguage" } {
+  return typeof message === "object" && message !== null && "type" in message && message.type === "detectPageLanguage";
+}
+
 async function getPageLanguageDetection(): Promise<LanguageDetectionResult> {
   const localDetection = detectPageLanguage(document);
   try {
@@ -367,10 +376,10 @@ async function translatePage(config: Config, detectedLanguage?: LanguageDetectio
         }
 
         const text = node.textContent?.trim() || "";
-        if (text.length < config.translate.page.minCharactersPerNode) {
+        if (countTranslationCharacters(text) < config.translate.page.minCharactersPerNode) {
           return NodeFilter.FILTER_REJECT;
         }
-        if (countWords(text) < config.translate.page.minWordsPerNode) {
+        if (countWords(text) < config.translate.page.minWordsPerNode && !containsDenseScriptText(text)) {
           return NodeFilter.FILTER_REJECT;
         }
 

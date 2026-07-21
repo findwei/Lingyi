@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  containsDenseScriptText,
+  countTranslationCharacters,
   countWords,
   createTextFingerprint,
   normalizeSourceText,
+  shouldRenderTranslationAsBlock,
 } from "./page-translation-renderer";
 
 describe("page-translation-renderer", () => {
@@ -13,6 +16,16 @@ describe("page-translation-renderer", () => {
   it("test_countWords_emptyAndSpacedText_returnsExpectedCounts", () => {
     expect(countWords("   ")).toBe(0);
     expect(countWords("Hello beautiful world")).toBe(3);
+  });
+
+  it("test_countTranslationCharacters_cjkShortText_returnsDenseWeightedCount", () => {
+    expect(countTranslationCharacters("新闻")).toBe(4);
+    expect(countTranslationCharacters("AI")).toBe(2);
+  });
+
+  it("test_containsDenseScriptText_cjkAndLatinText_returnsExpectedBoolean", () => {
+    expect(containsDenseScriptText("百度一下")).toBe(true);
+    expect(containsDenseScriptText("News")).toBe(false);
   });
 
   it("test_createTextFingerprint_sameText_returnsStableHash", () => {
@@ -49,5 +62,13 @@ describe("page-translation-renderer", () => {
     expect(loadingCSS).toContain(".lingyi-spinner");
     expect(loadingCSS).toContain("lingyi-spin");
     expect(loadingCSS).toContain("animation:");
+  });
+
+  it("test_shouldRenderTranslationAsBlock_paragraphSource_returnsTrue", () => {
+    expect(shouldRenderTranslationAsBlock({ tagName: "P" } as HTMLElement)).toBe(true);
+  });
+
+  it("test_shouldRenderTranslationAsBlock_inlineSource_returnsFalse", () => {
+    expect(shouldRenderTranslationAsBlock({ tagName: "SPAN" } as HTMLElement)).toBe(false);
   });
 });

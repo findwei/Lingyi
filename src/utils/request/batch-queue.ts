@@ -4,6 +4,7 @@
  * 将多个小请求合并为一个大请求，减少 API 调用次数和 token 开销
  */
 import { logger } from "@/utils/logger";
+import { isRetryableRequestError } from "@/utils/request/retry-policy";
 
 const BATCH_SEPARATOR = "\n\n---\n\n";
 const BATCH_SEPARATOR_PATTERN = /\n\n---\n\n/g;
@@ -152,21 +153,65 @@ export class BatchQueue<TData, TResult = string> {
 
   /**
    * 回退到逐条处理
+   *
+   * 若批量请求失败原因是限流（429）等可重试错误，改为顺序执行 + 指数退避，
+   * 避免并发请求进一步触发限流。否则仍用并发以保留速度。
    */
   private async fallbackToIndividual(batch: BatchContext<TData, TResult>) {
-    const promises = batch.items.map(async item => {
-      try {
-        const results = await this.executeBatch([item.data], batch.batchKey);
-        item.resolve(results[0]);
-      } catch (error) {
-        item.reject(error as Error);
-        if (this.onError) {
-          this.onError(error as Error, { batchKey: batch.batchKey, retryCount: item.retryCount });
-        }
-      }
+    const isRateLimited = batch.items.some(item => {
+      // 通过 batch 级别的 error 上下文无法直接判断，但保守策略：
+      // 若 maxRetries 为 0（如 Microsoft 免费翻译），说明是限流敏感场景，走顺序
+      return this.options.maxRetries === 0;
     });
 
-    await Promise.allSettled(promises);
+    if (isRateLimited) {
+      // 顺序执行 + 指数退避，避免进一步触发限流
+      let baseDelay = 1000;
+      for (const item of batch.items) {
+        try {
+          const results = await this.executeBatch([item.data], batch.batchKey);
+          item.resolve(results[0]);
+          baseDelay = 1000; // 成功后重置延迟
+        } catch (error) {
+          if (isRetryableRequestError(error)) {
+            // 仍然失败（还在限流），等待后退避
+            const jitter = Math.random() * baseDelay * 0.1;
+            await new Promise(resolve => setTimeout(resolve, baseDelay + jitter));
+            baseDelay = Math.min(baseDelay * 2, 30_000);
+            // 再试一次
+            try {
+              const results = await this.executeBatch([item.data], batch.batchKey);
+              item.resolve(results[0]);
+              continue;
+            } catch (retryError) {
+              item.reject(retryError as Error);
+              if (this.onError) {
+                this.onError(retryError as Error, { batchKey: batch.batchKey, retryCount: item.retryCount });
+              }
+            }
+          } else {
+            item.reject(error as Error);
+            if (this.onError) {
+              this.onError(error as Error, { batchKey: batch.batchKey, retryCount: item.retryCount });
+            }
+          }
+        }
+      }
+    } else {
+      // 非限流场景，并发执行以保留速度
+      const promises = batch.items.map(async item => {
+        try {
+          const results = await this.executeBatch([item.data], batch.batchKey);
+          item.resolve(results[0]);
+        } catch (error) {
+          item.reject(error as Error);
+          if (this.onError) {
+            this.onError(error as Error, { batchKey: batch.batchKey, retryCount: item.retryCount });
+          }
+        }
+      });
+      await Promise.allSettled(promises);
+    }
   }
 
   /**
