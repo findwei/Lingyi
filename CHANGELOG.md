@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-07-24
+
+### Added
+- 添加 tag 触发的 GitHub Release 自动化流程，推送 `vX.Y.Z` 标签后自动生成 Chrome/Edge 与 Firefox 安装包。
+
+### Changed
+- 更新发布指南，补充 GitHub Release 自动打包流程说明。
+
 ## [0.1.0] - 2026-07-14
 
 ### Added
@@ -23,4 +31,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - i18n 国际化：英文 + 简体中文
 - Shadow DOM 隔离：Content Script UI 不污染宿主页面
 
+[0.1.1]: https://github.com/findwei/lingyi/releases/tag/v0.1.1
 [0.1.0]: https://github.com/findwei/lingyi/releases/tag/v0.1.0
