@@ -1,7 +1,7 @@
 {
   "name": "lingyi",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "packageManager": "pnpm@10.32.0",
   "description": "灵译 - 浏览器 AI 翻译插件",
