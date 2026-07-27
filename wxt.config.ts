@@ -35,9 +35,6 @@ export default defineConfig({
       "storage",
       "tabs",
       "contextMenus",
-      "scripting",
-      "webNavigation",
-      ...(browser !== "firefox" ? ["offscreen", "sidePanel"] : []),
     ],
     host_permissions: ["*://*/*", "file:///*"],
     web_accessible_resources: [
