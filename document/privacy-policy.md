@@ -121,7 +121,7 @@
 如有任何关于本隐私政策或数据处理的疑问，欢迎通过以下方式联系我们：
 
 - **GitHub Issues**：[https://github.com/findwei/Lingyi/issues](https://github.com/findwei/Lingyi/issues)
-- **电子邮件**：findwei@example.com（请替换为实际邮箱）
+- **电子邮件**：find.smile.wei@gmail.com
 
 ---
 

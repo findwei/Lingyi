@@ -121,7 +121,7 @@ This Extension is intended for users of all ages. Since this Extension does not 
 If you have any questions regarding this Privacy Policy or data handling, please contact us through the following channels:
 
 - **GitHub Issues**: [https://github.com/findwei/Lingyi/issues](https://github.com/findwei/Lingyi/issues)
-- **Email**: findwei@example.com (please replace with your actual email address)
+- **Email**: find.smile.wei@gmail.com
 
 ---
 
