@@ -3,6 +3,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { Icon } from "@/components/icon";
 import { configAtom, writeConfigAtom } from "@/utils/atoms/config";
 import { DEFAULT_CONFIG, CONFIG_SCHEMA_VERSION } from "@/utils/constants/config";
+import { migrateConfig } from "@/utils/config/migration";
 import { storage } from "#imports";
 import type { ConfigMeta } from "@/types/config/meta";
 import { PageLayout } from "../../components/page-layout";
@@ -47,7 +48,7 @@ export function ConfigPage() {
         throw new Error("文件格式不正确：缺少核心配置字段（providersConfig, translate, language）");
       }
 
-      void setConfig(() => parsed);
+      await setConfig(() => migrateConfig(parsed));
       await storage.setMeta<ConfigMeta>("local:config", {
         schemaVersion: CONFIG_SCHEMA_VERSION,
         lastModifiedAt: Date.now(),
@@ -129,7 +130,7 @@ export function ConfigPage() {
       <ConfigCard title="关于灵译" description="灵译 (Lingyi) — AI 驱动的浏览器翻译插件">
         <ConfigRow vertical>
           <div className="text-[12px] text-muted-foreground space-y-0.5">
-            <p>版本: 0.1.0</p>
+            <p>版本: 0.1.2</p>
             <p>技术栈: WXT + React 19 + Vercel AI SDK</p>
             <p>支持 25+ AI Provider</p>
           </div>

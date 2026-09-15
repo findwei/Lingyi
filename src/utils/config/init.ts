@@ -3,32 +3,7 @@ import type { ConfigMeta } from "@/types/config/meta";
 import { storage } from "#imports";
 import { configSchema } from "@/types/config/config";
 import { CONFIG_SCHEMA_VERSION, CONFIG_STORAGE_KEY, DEFAULT_CONFIG } from "../constants/config";
-
-/**
- * 将 DEFAULT_CONFIG 中的新字段递归合并到已存配置中。
- *
- * 仅添加 stored 中不存在的字段；已有字段保留用户值。
- * 这确保新增的配置字段（或修改后的默认值）能传播到已有安装。
- */
-function deepMergeDefaults(stored: Record<string, unknown>, defaults: Record<string, unknown>): void {
-  for (const key of Object.keys(defaults)) {
-    const defaultValue = defaults[key];
-    const storedValue = stored[key];
-
-    if (storedValue === undefined) {
-      stored[key] = structuredClone(defaultValue);
-    } else if (
-      typeof defaultValue === "object" &&
-      defaultValue !== null &&
-      !Array.isArray(defaultValue) &&
-      typeof storedValue === "object" &&
-      storedValue !== null &&
-      !Array.isArray(storedValue)
-    ) {
-      deepMergeDefaults(storedValue as Record<string, unknown>, defaultValue as Record<string, unknown>);
-    }
-  }
-}
+import { migrateConfig } from "./migration";
 
 /**
  * 初始化用户配置
@@ -45,15 +20,22 @@ export async function initializeConfig(): Promise<Config> {
 
   let config: Config;
   let currentVersion = configMeta?.schemaVersion ?? 0;
-  let didChange = false;
+  let didChange: boolean;
 
   if (!storedConfig) {
-    config = structuredClone(DEFAULT_CONFIG);
+    config = migrateConfig(undefined);
     currentVersion = CONFIG_SCHEMA_VERSION;
     didChange = true;
   } else {
-    config = storedConfig;
-    if (currentVersion === 0) currentVersion = 1;
+    try {
+      config = migrateConfig(storedConfig);
+      didChange = JSON.stringify(config) !== JSON.stringify(storedConfig);
+      if (currentVersion === 0) currentVersion = 1;
+    } catch {
+      config = structuredClone(DEFAULT_CONFIG);
+      currentVersion = CONFIG_SCHEMA_VERSION;
+      didChange = true;
+    }
   }
 
   // 按版本逐级迁移 + 回填新字段
@@ -65,8 +47,6 @@ export async function initializeConfig(): Promise<Config> {
       // 示例（v1 → v2）:
       // if (currentVersion === 2) { ... }
     }
-    // 每次版本升级都用 deepMerge 回填新增字段
-    deepMergeDefaults(config as unknown as Record<string, unknown>, DEFAULT_CONFIG as unknown as Record<string, unknown>);
   }
 
   // 旧版本曾把 rate 当作"每分钟请求数"，切换为每秒令牌桶后需要避免过高速率。

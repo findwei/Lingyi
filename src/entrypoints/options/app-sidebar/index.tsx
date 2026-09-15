@@ -144,7 +144,7 @@ export function AppSidebar() {
       {/* 底部版本 */}
       {!collapsed && (
         <div className="px-4 py-2.5 border-t border-sidebar-border/50">
-          <span className="text-[10px] text-muted-foreground/70">v0.1.0</span>
+          <span className="text-[10px] text-muted-foreground/70">v0.1.2</span>
         </div>
       )}
     </aside>

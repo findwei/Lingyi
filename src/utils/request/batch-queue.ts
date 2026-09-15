@@ -4,10 +4,15 @@
  * 将多个小请求合并为一个大请求，减少 API 调用次数和 token 开销
  */
 import { logger } from "@/utils/logger";
-import { isRetryableRequestError } from "@/utils/request/retry-policy";
-
-const BATCH_SEPARATOR = "\n\n---\n\n";
-const BATCH_SEPARATOR_PATTERN = /\n\n---\n\n/g;
+import {
+  DEFAULT_RATE_LIMIT_COOLDOWN_MS,
+  attachRequestErrorMeta,
+  getRetryAfterMs,
+  isRateLimitError,
+  isRetryableRequestError,
+  toUserFacingRequestError,
+  type RequestError,
+} from "@/utils/request/retry-policy";
 
 interface BatchQueueOptions {
   /** 每个批次的最大字符数 */
@@ -18,6 +23,8 @@ interface BatchQueueOptions {
   batchDelay: number;
   /** 最大重试次数 */
   maxRetries: number;
+  /** 限流后的默认冷却时间（毫秒） */
+  rateLimitCooldownMs: number;
 }
 
 const DEFAULT_OPTIONS: BatchQueueOptions = {
@@ -25,6 +32,7 @@ const DEFAULT_OPTIONS: BatchQueueOptions = {
   maxItemsPerBatch: 5,
   batchDelay: 100,
   maxRetries: 3,
+  rateLimitCooldownMs: DEFAULT_RATE_LIMIT_COOLDOWN_MS,
 };
 
 interface BatchItem<TData, TResult> {
@@ -39,6 +47,11 @@ interface BatchContext<TData, TResult> {
   batchKey: string;
 }
 
+interface RateLimitCooldown {
+  until: number;
+  provider?: string;
+}
+
 export class BatchQueue<TData, TResult = string> {
   private options: BatchQueueOptions;
   private getBatchKey: (data: TData) => string;
@@ -48,12 +61,14 @@ export class BatchQueue<TData, TResult = string> {
 
   private pendingBatches = new Map<string, BatchContext<TData, TResult>>();
   private timers = new Map<string, NodeJS.Timeout>();
+  private rateLimitCooldowns = new Map<string, RateLimitCooldown>();
 
   constructor(config: {
     maxCharactersPerBatch?: number;
     maxItemsPerBatch?: number;
     batchDelay?: number;
     maxRetries?: number;
+    rateLimitCooldownMs?: number;
     getBatchKey: (data: TData) => string;
     getCharacters: (data: TData) => number;
     executeBatch: (items: TData[], batchKey: string) => Promise<TResult[]>;
@@ -64,6 +79,7 @@ export class BatchQueue<TData, TResult = string> {
       maxItemsPerBatch: config.maxItemsPerBatch ?? DEFAULT_OPTIONS.maxItemsPerBatch,
       batchDelay: config.batchDelay ?? DEFAULT_OPTIONS.batchDelay,
       maxRetries: config.maxRetries ?? DEFAULT_OPTIONS.maxRetries,
+      rateLimitCooldownMs: config.rateLimitCooldownMs ?? DEFAULT_OPTIONS.rateLimitCooldownMs,
     };
     this.getBatchKey = config.getBatchKey;
     this.getCharacters = config.getCharacters;
@@ -75,8 +91,11 @@ export class BatchQueue<TData, TResult = string> {
    * 加入队列
    */
   async enqueue(data: TData): Promise<TResult> {
+    const batchKey = this.getBatchKey(data);
+    const cooldownError = this.getCooldownError(batchKey);
+    if (cooldownError) return Promise.reject(cooldownError);
+
     return new Promise<TResult>((resolve, reject) => {
-      const batchKey = this.getBatchKey(data);
       const item: BatchItem<TData, TResult> = {
         data,
         resolve,
@@ -126,6 +145,12 @@ export class BatchQueue<TData, TResult = string> {
 
     this.pendingBatches.delete(batchKey);
 
+    const cooldownError = this.getCooldownError(batchKey);
+    if (cooldownError) {
+      batch.items.forEach(item => item.reject(cooldownError));
+      return;
+    }
+
     // 执行批处理
     try {
       const items = batch.items.map(item => item.data);
@@ -140,29 +165,32 @@ export class BatchQueue<TData, TResult = string> {
         item.resolve(results[index]);
       });
     } catch (error) {
-      logger.error(`[BatchQueue] 批处理失败 (key: ${batchKey}):`, error);
-
+      const requestError = toUserFacingRequestError(error);
       if (this.onError) {
-        this.onError(error as Error, { batchKey, retryCount: 0 });
+        this.onError(requestError, { batchKey, retryCount: 0 });
+      } else {
+        logger.error(`[BatchQueue] 批处理失败 (key: ${batchKey}):`, requestError);
+      }
+
+      if (isRateLimitError(requestError)) {
+        this.setRateLimitCooldown(batchKey, requestError);
+        batch.items.forEach(item => item.reject(requestError));
+        return;
       }
 
       // 回退到逐条处理
-      await this.fallbackToIndividual(batch);
+      await this.fallbackToIndividual(batch, requestError);
     }
   }
 
   /**
    * 回退到逐条处理
    *
-   * 若批量请求失败原因是限流（429）等可重试错误，改为顺序执行 + 指数退避，
-   * 避免并发请求进一步触发限流。否则仍用并发以保留速度。
+   * 非限流错误仍按原策略回退到逐条处理；限流错误在批次层直接进入冷却，
+   * 避免并发请求进一步触发同一额度限制。
    */
-  private async fallbackToIndividual(batch: BatchContext<TData, TResult>) {
-    const isRateLimited = batch.items.some(item => {
-      // 通过 batch 级别的 error 上下文无法直接判断，但保守策略：
-      // 若 maxRetries 为 0（如 Microsoft 免费翻译），说明是限流敏感场景，走顺序
-      return this.options.maxRetries === 0;
-    });
+  private async fallbackToIndividual(batch: BatchContext<TData, TResult>, batchError: Error) {
+    const isRateLimited = isRateLimitError(batchError) || this.options.maxRetries === 0;
 
     if (isRateLimited) {
       // 顺序执行 + 指数退避，避免进一步触发限流
@@ -225,11 +253,44 @@ export class BatchQueue<TData, TResult = string> {
    * 清空队列
    */
   clear() {
-    this.pendingBatches.forEach((batch, key) => {
+    this.pendingBatches.forEach((batch, _batchKey) => {
       batch.items.forEach(item => item.reject(new Error("Queue cleared")));
     });
     this.pendingBatches.clear();
     this.timers.forEach(timer => clearTimeout(timer));
     this.timers.clear();
+    this.rateLimitCooldowns.clear();
+  }
+
+  private setRateLimitCooldown(batchKey: string, error: RequestError) {
+    const cooldownMs = Math.max(
+      1_000,
+      getRetryAfterMs(error, this.options.rateLimitCooldownMs),
+    );
+    this.rateLimitCooldowns.set(batchKey, {
+      until: Date.now() + cooldownMs,
+      provider: error.provider,
+    });
+  }
+
+  private getCooldownError(batchKey: string): RequestError | undefined {
+    const cooldown = this.rateLimitCooldowns.get(batchKey);
+    if (!cooldown) return undefined;
+
+    const remainingMs = cooldown.until - Date.now();
+    if (remainingMs <= 0) {
+      this.rateLimitCooldowns.delete(batchKey);
+      return undefined;
+    }
+
+    return toUserFacingRequestError(
+      attachRequestErrorMeta(new Error("rate-limit cooldown"), {
+        provider: cooldown.provider,
+        kind: "rate-limit",
+        isRetryable: true,
+        retryAfterMs: remainingMs,
+      }),
+      cooldown.provider,
+    );
   }
 }

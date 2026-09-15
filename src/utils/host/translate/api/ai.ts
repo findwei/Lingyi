@@ -8,13 +8,13 @@
  * 4. 返回翻译结果
  */
 import type { LLMProviderConfig } from "@/types/config/provider";
-import type { Config } from "@/types/config/config";
 import { generateText } from "ai";
 import { getModelById } from "@/utils/providers/model";
-import { resolveModelId } from "@/utils/providers/model-id";
 import { getTopLevelReasoning } from "@/utils/providers/reasoning";
+import { assertProviderConfigured } from "@/utils/providers/provider-readiness";
 import { getTranslatePrompt } from "@/utils/prompts/translate";
 import { logger } from "@/utils/logger";
+import { toUserFacingRequestError } from "@/utils/request/retry-policy";
 
 /**
  * 执行 LLM 翻译（非流式，用于批处理）
@@ -31,6 +31,7 @@ export async function aiTranslate(
   providerConfig: LLMProviderConfig,
   promptContext?: Record<string, string>,
 ): Promise<string> {
+  assertProviderConfigured(providerConfig);
   const model = await getModelById(providerConfig.id);
   const reasoning = getTopLevelReasoning(providerConfig);
 
@@ -52,7 +53,8 @@ export async function aiTranslate(
 
     return translatedText;
   } catch (error) {
-    logger.error("[aiTranslate] 翻译失败:", error);
-    throw error;
+    const requestError = toUserFacingRequestError(error, providerConfig.provider);
+    logger.error("[aiTranslate] 翻译失败:", requestError);
+    throw requestError;
   }
 }

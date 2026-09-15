@@ -6,8 +6,10 @@ import { Select, SelectItem, SelectContent, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { getLanguageLabel } from "@/utils/constants/languages";
+import { OPENROUTER_KEYS_URL } from "@/utils/constants/providers";
 import { getConfidentDetectedLanguageCode } from "@/utils/content/language-detection";
 import type { LanguageDetectionResult } from "@/utils/content/language-detection";
+import { isOpenRouterSetupRequired } from "@/utils/providers/provider-readiness";
 import { browser } from "#imports";
 
 type PageLanguageDetectionResponse =
@@ -31,7 +33,14 @@ type PopupLanguageDetectionState =
 export default function App() {
   const [language, setLanguage] = useAtom(configFieldsAtomMap.language);
   const [translate, setTranslate] = useAtom(configFieldsAtomMap.translate);
+  const [providersConfig] = useAtom(configFieldsAtomMap.providersConfig);
   const [pageLanguageDetection, setPageLanguageDetection] = useState<PopupLanguageDetectionState>({ status: "idle" });
+
+  const selectedProvider = useMemo(
+    () => providersConfig.find((provider) => provider.id === translate.providerId),
+    [providersConfig, translate.providerId],
+  );
+  const needsOpenRouterSetup = isOpenRouterSetupRequired(selectedProvider);
 
   useEffect(() => {
     if (language.sourceCode !== "auto") {
@@ -81,8 +90,13 @@ export default function App() {
     return detectedCode ? `当前页面：${getLanguageLabel(detectedCode)}` : "当前页面：未识别";
   }, [language.sourceCode, pageLanguageDetection]);
 
-  const handleOpenOptions = async () => {
-    await browser.tabs.create({ url: browser.runtime.getURL("/options.html") });
+  const handleOpenOptions = async (section?: string) => {
+    const route = section ? `#/${section}` : "";
+    await browser.tabs.create({ url: browser.runtime.getURL(`/options.html${route}`) });
+  };
+
+  const handleOpenOpenRouterKeys = async () => {
+    await browser.tabs.create({ url: OPENROUTER_KEYS_URL });
   };
 
   return (
@@ -110,6 +124,36 @@ export default function App() {
         </div>
 
         <div className="relative mx-3 h-px bg-white/28" />
+
+        {needsOpenRouterSetup && (
+          <div className="relative mx-3 mt-3 rounded-[16px] border border-amber-300/55 bg-amber-100/28 p-3 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.32)] backdrop-blur-[20px] dark:border-amber-200/25 dark:bg-amber-950/20 dark:text-amber-50">
+            <div className="flex items-start gap-2.5">
+              <Icon name="tabler:key" size={17} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
+              <div className="min-w-0">
+                <div className="text-[12px] font-semibold">先配置 OpenRouter</div>
+                <p className="mt-1 text-[10px] leading-relaxed opacity-80">
+                  默认模型是 <code>openrouter/free</code>。填写自己的 API Key 后即可开始翻译；免费模型仍可能有额度、速率和可用性限制。
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleOpenOptions("provider-studio")}
+                    className="rounded-full bg-amber-500/85 px-2.5 py-1 text-[10px] font-medium text-white transition-colors hover:bg-amber-500"
+                  >
+                    去设置 API Key
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleOpenOpenRouterKeys()}
+                    className="rounded-full border border-current/25 px-2.5 py-1 text-[10px] font-medium transition-colors hover:bg-white/20"
+                  >
+                    获取 Key
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Language */}
         <div className="relative px-3 py-3 space-y-2.5">
@@ -168,14 +212,14 @@ export default function App() {
         <div className="relative px-3 pb-3 pt-1 space-y-2.5">
           <button
             type="button"
-            onClick={handleOpenOptions}
+            onClick={() => void handleOpenOptions()}
             className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-white/30 bg-white/14 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-[16px] transition-all duration-200 hover:bg-white/24 hover:shadow-[0_8px_22px_rgba(0,122,255,0.12),inset_0_1px_0_rgba(255,255,255,0.38)] active:scale-[0.98]"
           >
             <Icon name="tabler:settings" size={14} />
             打开设置
           </button>
           <div className="text-center text-[10px] text-[var(--color-text-tertiary)]">
-            灵译 v0.1.0
+            灵译 v0.1.2
           </div>
         </div>
       </div>

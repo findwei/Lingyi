@@ -16,10 +16,6 @@ export function TranslationPage() {
 
   const enabledProviders = providersConfig.filter((p: any) => p.enabled);
 
-  // 检查当前选中的 provider 是否是 Google Translate 或 Microsoft Translator
-  const currentProvider = providersConfig.find((p: any) => p.id === translate.providerId);
-  const isNonAPIProvider = currentProvider?.provider === "google-translate" || currentProvider?.provider === "microsoft-translate";
-
   const updateTranslate = (partial: Record<string, unknown>) => {
     setTranslate({ ...translate, ...partial } as any);
   };
@@ -94,7 +90,7 @@ export function TranslationPage() {
       </ConfigCard>
 
       {/* 翻译 Provider */}
-      <ConfigCard title="阅读引擎" description="选择用于页面阅读翻译的模型或免费引擎">
+      <ConfigCard title="阅读引擎" description="选择用于页面阅读翻译的模型或翻译 API">
         <ConfigRow label="翻译引擎">
           <Select value={translate.providerId} onValueChange={(v) => updateTranslate({ providerId: v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -150,22 +146,14 @@ export function TranslationPage() {
 
       {/* 请求控制 */}
       <ConfigCard title="请求控制" description="调整并发数和每秒请求速率，避免触发 API 限流">
-        {isNonAPIProvider && (
-          <div className="mb-4 rounded-md bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 p-3 text-sm text-blue-800 dark:text-blue-200">
-            <strong>提示：</strong>当前使用的 {currentProvider?.name} ，
-            此配置不可修改。使用模型或其他 API 服务商可自定义并发数和每秒请求速率。
-          </div>
-        )}
         <ConfigRow label="并发请求数">
           <Input type="number" min={1} className="w-[100px]"
-            value={isNonAPIProvider ? 3 : translate.requestQueueConfig.capacity}
-            disabled={isNonAPIProvider}
+            value={translate.requestQueueConfig.capacity}
             onChange={(e) => updateTranslate({ requestQueueConfig: { ...translate.requestQueueConfig, capacity: Number(e.target.value) } })} />
         </ConfigRow>
         <ConfigRow label="每秒请求数">
           <Input type="number" min={1} className="w-[100px]"
-            value={isNonAPIProvider ? 2 : translate.requestQueueConfig.rate}
-            disabled={isNonAPIProvider}
+            value={translate.requestQueueConfig.rate}
             onChange={(e) => updateTranslate({ requestQueueConfig: { ...translate.requestQueueConfig, rate: Number(e.target.value) } })} />
         </ConfigRow>
       </ConfigCard>

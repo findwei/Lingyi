@@ -1,5 +1,10 @@
 import { logger } from "@/utils/logger";
-import { attachRequestErrorMeta, isRetryableRequestError } from "@/utils/request/retry-policy";
+import {
+  attachRequestErrorMeta,
+  getRetryAfterMs,
+  isRateLimitError,
+  isRetryableRequestError,
+} from "@/utils/request/retry-policy";
 
 interface RequestQueueOptions {
   /** 最大并发请求数，同时作为令牌桶 burst 容量 */
@@ -142,7 +147,9 @@ export class RequestQueue {
 
     if (item.retryCount < this.options.maxRetries && isRetryableRequestError(normalizedError)) {
       item.retryCount += 1;
-      const delay = this.calculateRetryDelay(item.retryCount);
+      const delay = isRateLimitError(normalizedError)
+        ? Math.max(1_000, getRetryAfterMs(normalizedError))
+        : this.calculateRetryDelay(item.retryCount);
       item.scheduledAt = Date.now() + delay;
       this.queue.push(item);
       logger.warn(`[RequestQueue] 请求失败，第 ${item.retryCount} 次重试，延迟 ${Math.round(delay)}ms`);

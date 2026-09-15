@@ -6,7 +6,11 @@
 import { RequestQueue } from "@/utils/request/request-queue";
 import { BatchQueue } from "@/utils/request/batch-queue";
 import { aiTranslate, translateWithProvider } from "@/utils/host/translate/api";
-import { microsoftTranslateBatch } from "@/utils/host/translate/api/microsoft";
+import {
+  BatchTranslationResultMismatchError,
+  buildBatchTranslationText,
+  parseBatchTranslationResult,
+} from "@/utils/host/translate/batch";
 import { db, initializeDatabase, cleanupExpiredCache } from "@/utils/db/dexie/db";
 import { logger } from "@/utils/logger";
 import { storage } from "#imports";
@@ -14,22 +18,23 @@ import type { Config } from "@/types/config/config";
 import type { LLMProviderConfig, TranslateProviderConfig } from "@/types/config/provider";
 import { isLLMProviderConfig } from "@/types/config/provider";
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config";
+import { isOpenRouterFreeModel } from "@/utils/providers/openrouter";
+import {
+  attachRequestErrorMeta,
+  getRetryAfterMs,
+  isRateLimitError,
+  toUserFacingRequestError,
+  type RequestError,
+} from "@/utils/request/retry-policy";
+
+const OPENROUTER_FREE_REQUEST_RATE = 0.25;
+const OPENROUTER_FREE_REQUEST_CAPACITY = 1;
 
 // 全局队列实例
 let requestQueue: RequestQueue | null = null;
-let googleTranslateQueue: RequestQueue | null = null;
-let microsoftTranslateQueue: RequestQueue | null = null;
 let batchQueue: BatchQueue<LLMTranslateBatchData, string> | null = null;
-let microsoftBatchQueue: BatchQueue<TranslateBatchData, string> | null = null;
-
-// Google Translate 和 Microsoft Translator 的硬编码并发限制（防止账号被封）
-const NON_API_PROVIDER_QUEUE_CONFIG = {
-  capacity: 3,  // 最多 3 个并发请求
-  rate: 2,      // 每秒 2 个请求
-  timeoutMs: 30_000,
-  maxRetries: 3,
-  baseRetryDelayMs: 1_000,
-};
+let openRouterFreeRequestQueue: RequestQueue | null = null;
+let openRouterFreeCooldownUntil = 0;
 
 interface TranslateBatchData {
   text: string;
@@ -57,7 +62,7 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
     return;
   }
 
-  // 创建请求队列（用于 LLM 和其他 API provider）
+  // 创建通用请求队列（用于非 LLM API 和非免费模型摘要）
   requestQueue = new RequestQueue({
     capacity: config.translate.requestQueueConfig.capacity,
     rate: config.translate.requestQueueConfig.rate,
@@ -65,12 +70,15 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
     maxRetries: 3,
     baseRetryDelayMs: 1_000,
   });
-
-  // 创建 Google Translate 专用队列（硬编码限制，防止账号被封）
-  googleTranslateQueue = new RequestQueue(NON_API_PROVIDER_QUEUE_CONFIG);
-
-  // 创建 Microsoft Translator 专用队列（硬编码限制，防止账号被封）
-  microsoftTranslateQueue = new RequestQueue(NON_API_PROVIDER_QUEUE_CONFIG);
+  openRouterFreeRequestQueue?.clear();
+  openRouterFreeRequestQueue = new RequestQueue({
+    capacity: OPENROUTER_FREE_REQUEST_CAPACITY,
+    rate: OPENROUTER_FREE_REQUEST_RATE,
+    timeoutMs: 30_000,
+    maxRetries: 0,
+    baseRetryDelayMs: 4_000,
+  });
+  openRouterFreeCooldownUntil = 0;
 
   // 创建批处理队列
   batchQueue = new BatchQueue<LLMTranslateBatchData, string>({
@@ -83,47 +91,31 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
       return key;
     },
     getCharacters: (data) => data.text.length,
-    executeBatch: async (items, batchKey) => {
-      // 合并文本
-      const combinedText = items.map(item => item.text).join("\n\n---\n\n");
+    executeBatch: async (items, _batchKey) => {
+      const combinedText = buildBatchTranslationText(items.map(item => item.text));
 
-      // 调用 AI 翻译
-      const result = await aiTranslate(
+      const providerConfig = items[0].providerConfig;
+      const translate = () => aiTranslate(
         combinedText,
         items[0].langConfig,
-        items[0].providerConfig,
-        items[0].context
+        providerConfig,
+        items[0].context,
       );
+      const result = isOpenRouterFreeModel(providerConfig)
+        ? await executeOpenRouterFreeRequest(translate)
+        : await translate();
 
-      // 拆分结果
-      const parts = result.split(/\n\n---\n\n/);
-      return parts.map(part => part.trim());
+      return parseBatchTranslationResult(result, items.length);
     },
     onError: (error, context) => {
+      if (error instanceof BatchTranslationResultMismatchError) {
+        logger.warn(
+          `[BatchQueue] 批量结果未按条目返回，已回退逐条翻译 (key: ${context.batchKey}):`,
+          error,
+        );
+        return;
+      }
       logger.error(`[BatchQueue] 批处理失败 (key: ${context.batchKey}):`, error);
-    },
-  });
-
-  // 创建 Microsoft 免费翻译批处理队列
-  // 注意：Microsoft Edge 免费 token 限速严格（~10 req/min），必须使用保守的 microsoftTranslateQueue
-  // batchDelay 拉长、批次缩小，避免触发 429
-  microsoftBatchQueue = new BatchQueue<TranslateBatchData, string>({
-    maxCharactersPerBatch: Math.min(config.translate.batchQueueConfig.maxCharactersPerBatch, 1500),
-    maxItemsPerBatch: Math.min(config.translate.batchQueueConfig.maxItemsPerBatch, 3),
-    batchDelay: 500,
-    maxRetries: 0,
-    getBatchKey: (data) => `${data.providerConfig.id}-${data.langConfig.sourceCode}-${data.langConfig.targetCode}`,
-    getCharacters: (data) => data.text.length,
-    executeBatch: async (items, batchKey) => {
-      if (!microsoftTranslateQueue) throw new Error("Translation queues not initialized");
-      return microsoftTranslateQueue.enqueue(
-        () => microsoftTranslateBatch(items.map(item => item.text), items[0].langConfig),
-        Date.now(),
-        `microsoft-batch:${batchKey}:${items.map(item => item.hash ?? item.text).join("|")}`,
-      );
-    },
-    onError: (error, context) => {
-      logger.error(`[MicrosoftBatchQueue] 批处理失败 (key: ${context.batchKey}):`, error);
     },
   });
 
@@ -139,7 +131,7 @@ export async function initializeTranslationQueues(initialConfig?: Config) {
  * 加入翻译请求队列
  */
 export async function enqueueTranslateRequest(data: TranslateBatchData): Promise<string> {
-  if (!requestQueue || !batchQueue || !microsoftBatchQueue || !googleTranslateQueue || !microsoftTranslateQueue) {
+  if (!requestQueue || !batchQueue) {
     throw new Error("Translation queues not initialized");
   }
 
@@ -163,21 +155,8 @@ export async function enqueueTranslateRequest(data: TranslateBatchData): Promise
   if (isLLMProviderConfig(data.providerConfig)) {
     // LLM provider 使用批处理队列
     result = await batchQueue.enqueue({ ...data, providerConfig: data.providerConfig });
-  } else if (data.providerConfig.provider === "microsoft-translate") {
-    // Microsoft Translator 使用专用批处理队列
-    result = await microsoftBatchQueue.enqueue({ ...data, hash: cacheKey });
-  } else if (data.providerConfig.provider === "google-translate") {
-    // Google Translate 使用专用队列（硬编码限制）
-    result = await googleTranslateQueue.enqueue(async () => {
-      return translateWithProvider(
-        data.text,
-        data.langConfig,
-        data.providerConfig,
-        data.context
-      );
-    }, Date.now(), cacheKey);
   } else {
-    // 其他 provider 使用通用请求队列
+    // DeepLX 等非 LLM API 使用通用请求队列
     result = await requestQueue.enqueue(async () => {
       return translateWithProvider(
         data.text,
@@ -225,8 +204,7 @@ export async function getOrGenerateSummary(
     return cached.summary;
   }
 
-  // 生成摘要（使用 AI SDK）
-  const summary = await requestQueue.enqueue(async () => {
+  const generateSummary = async () => {
     const { generateText } = await import("ai");
     const { getModelById } = await import("@/utils/providers/model");
 
@@ -239,7 +217,11 @@ export async function getOrGenerateSummary(
     });
 
     return text;
-  }, Date.now(), cacheKey);
+  };
+
+  const summary = isOpenRouterFreeModel(providerConfig)
+    ? await executeOpenRouterFreeRequest(generateSummary, cacheKey)
+    : await requestQueue.enqueue(generateSummary, Date.now(), cacheKey);
 
   // 写入缓存
   await db.articleSummaryCache.put({
@@ -265,22 +247,59 @@ export function updateTranslationQueuesFromConfig(config: Config) {
 }
 
 /**
- * 更新队列配置
+ * 更新队列配置。
  *
- * 注意：Google Translate 和 Microsoft Translator 使用硬编码的并发限制，
- * 不受用户配置影响，以防止账号被封。
+ * 非 LLM Provider 使用通用请求队列；LLM 翻译额外经过批处理队列，
+ * OpenRouter 免费模型再经过专用节流队列。
  */
 export function updateQueueConfig(config: {
   requestQueue?: Partial<Parameters<RequestQueue["setQueueOptions"]>[0]>;
   batchQueue?: Partial<Parameters<BatchQueue<LLMTranslateBatchData, string>["setBatchConfig"]>[0]>;
 }) {
   if (config.requestQueue && requestQueue) {
-    // 只更新通用请求队列（LLM 和其他 API provider）
     requestQueue.setQueueOptions(config.requestQueue);
-    // Google Translate 和 Microsoft Translator 使用硬编码限制，不更新
   }
   if (config.batchQueue && batchQueue) {
     batchQueue.setBatchConfig(config.batchQueue);
-    microsoftBatchQueue?.setBatchConfig(config.batchQueue);
   }
+}
+
+async function executeOpenRouterFreeRequest<T>(request: () => Promise<T>, dedupeKey?: string): Promise<T> {
+  const cooldownError = getOpenRouterFreeCooldownError();
+  if (cooldownError) throw cooldownError;
+
+  if (!openRouterFreeRequestQueue) return request();
+
+  return openRouterFreeRequestQueue.enqueue(async () => {
+    const queuedCooldownError = getOpenRouterFreeCooldownError();
+    if (queuedCooldownError) throw queuedCooldownError;
+
+    try {
+      return await request();
+    } catch (error) {
+      if (isRateLimitError(error)) {
+        const cooldownMs = Math.max(1_000, getRetryAfterMs(error));
+        openRouterFreeCooldownUntil = Date.now() + cooldownMs;
+      }
+      throw error;
+    }
+  }, Date.now(), dedupeKey);
+}
+
+function getOpenRouterFreeCooldownError(): RequestError | undefined {
+  const remainingMs = openRouterFreeCooldownUntil - Date.now();
+  if (remainingMs <= 0) {
+    openRouterFreeCooldownUntil = 0;
+    return undefined;
+  }
+
+  return toUserFacingRequestError(
+    attachRequestErrorMeta(new Error("openrouter-free cooldown"), {
+      provider: "openrouter",
+      kind: "rate-limit",
+      isRetryable: true,
+      retryAfterMs: remainingMs,
+    }),
+    "openrouter",
+  );
 }

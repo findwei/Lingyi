@@ -28,7 +28,7 @@ assignees: []
 
 - 操作系统：[macOS / Windows / Linux]
 - 浏览器：[Chrome 1xx / Firefox 1xx / Edge 1xx]
-- 扩展版本：[0.1.0]
+- 扩展版本：[0.1.2]
 
 ## 截图（可选）
 

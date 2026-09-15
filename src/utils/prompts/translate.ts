@@ -3,6 +3,7 @@
  *
  * 根据目标语言、待翻译文本、上下文信息，生成 System Prompt 和 User Prompt
  */
+import { BATCH_TRANSLATION_TAG_PREFIX, isBatchTranslationText } from "@/utils/host/translate/batch";
 
 /**
  * 获取翻译 Prompt
@@ -19,7 +20,13 @@ export async function getTranslatePrompt(
 ): Promise<{ systemPrompt: string; prompt: string }> {
   const targetLangName = getLanguageName(targetLang);
 
-  const systemPrompt = `You are a professional translator. Translate the following text to ${targetLangName}. Preserve the original meaning, tone, and style. Do not add any explanations or notes.`;
+  const batchInstruction = isBatchTranslationText(text)
+    ? `When the input contains <${BATCH_TRANSLATION_TAG_PREFIX}-N> tags, treat each tagged block as an independent item. Preserve every opening and closing tag exactly, keep the item numbers and order, translate only the text inside each tag, and return exactly one translated item for each input tag with no text outside the tags.`
+    : "";
+  const systemPrompt = [
+    `You are a professional translator. Translate the following text to ${targetLangName}. Preserve the original meaning, tone, and style. Do not add any explanations or notes.`,
+    batchInstruction,
+  ].filter(Boolean).join(" ");
 
   let prompt = text;
 

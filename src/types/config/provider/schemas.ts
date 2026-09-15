@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { ReactNode } from "react";
 import { AI_SDK_REASONING_VALUES } from "./constants";
 import type { APIProviderTypes, CustomLLMProviderTypes, LLMProviderTypes, NonCustomLLMProviderTypes, PureAPIProviderTypes } from "./constants";
 
@@ -46,10 +45,6 @@ export const baseCustomLLMProviderConfigSchema = baseAPIProviderConfigSchema.ext
 import { azureProviderSpecificSettingsSchema, bedrockProviderSpecificSettingsSchema } from "./provider-specific-settings";
 
 // ── 构建 discriminated union ──
-function providerSchema<T extends string, Extra extends z.ZodRawShape = {}>(p: T, extra: Extra = {} as Extra) {
-  return baseProviderConfigSchema.extend({ provider: z.literal(p), ...extra });
-}
-
 function apiProviderSchema<T extends string, Extra extends z.ZodRawShape = {}>(p: T, extra: Extra = {} as Extra) {
   return baseAPIProviderConfigSchema.extend({ provider: z.literal(p), ...extra });
 }
@@ -68,10 +63,6 @@ const modelOpt = () => ({
 
 // ── All provider schemas ──
 export const providerConfigSchemaList = [
-  // Non-API providers
-  providerSchema("google-translate", { apiKey: z.string().optional() }),
-  providerSchema("microsoft-translate"),
-
   // LLM — Custom (require baseURL)
   customLLMSchema("atlascloud", modelOpt()),
   customLLMSchema("siliconflow", modelOpt()),
@@ -130,7 +121,6 @@ export type ProvidersConfig = z.infer<typeof providersConfigSchema>;
 export type ProviderConfig = ProvidersConfig[number];
 
 /* Subtypes (type-level aliases from discriminated union) */
-export type NonAPIProviderConfig = Extract<ProviderConfig, { provider: "google-translate" | "microsoft-translate" }>;
 export type APIProviderConfig = Extract<ProviderConfig, { provider: APIProviderTypes }>;
 export type LLMProviderConfig = Extract<ProviderConfig, { provider: LLMProviderTypes }> & { model: LLMProviderModelsConfig };
 export type TranslateProviderConfig = ProviderConfig;

@@ -1,15 +1,14 @@
-import { useAtom, useSetAtom } from "jotai";
-import { useState } from "react";
+import { useAtom } from "jotai";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import { configFieldsAtomMap } from "@/utils/atoms/config";
-import { PROVIDER_ITEMS, DEFAULT_LLM_PROVIDER_MODELS, PROVIDER_BASE_URL_PLACEHOLDERS } from "@/utils/constants/providers";
+import { PROVIDER_ITEMS, DEFAULT_LLM_PROVIDER_MODELS, PROVIDER_BASE_URL_PLACEHOLDERS, OPENROUTER_KEYS_URL } from "@/utils/constants/providers";
 import { PageLayout } from "../../components/page-layout";
 import { ConfigCard, ConfigRow } from "../../components/config-card";
 import { EntityEditorLayout, EntityListRail } from "../../components/entity-editor-layout";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { TranslateProviderTypes } from "@/types/config/provider";
 import { browser } from "#imports";
@@ -24,10 +23,6 @@ const PROVIDER_GROUPS: Record<string, { title: string; types: readonly string[] 
     title: "OpenAI 兼容 Provider",
     types: ["openrouter", "siliconflow", "atlascloud", "tensdaq", "volcengine", "minimax", "mimo", "ollama", "openai-compatible"],
   },
-  freeTranslationProviders: {
-    title: "免费免密翻译",
-    types: ["microsoft-translate", "google-translate"],
-  },
   pureTranslationProviders: {
     title: "纯翻译引擎",
     types: ["deeplx", "deepl"],
@@ -40,8 +35,13 @@ function generateProviderId(type: string): string {
 
 export function ApiProvidersPage() {
   const [providersConfig, setProvidersConfig] = useAtom(configFieldsAtomMap.providersConfig);
-  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
+  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(() => providersConfig[0]?.id ?? null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+
+  useEffect(() => {
+    if (selectedProviderId && providersConfig.some((provider) => provider.id === selectedProviderId)) return;
+    setSelectedProviderId(providersConfig[0]?.id ?? null);
+  }, [providersConfig, selectedProviderId]);
 
   const handleAddProvider = (providerType: TranslateProviderTypes) => {
     const items = PROVIDER_ITEMS[providerType];
@@ -84,7 +84,7 @@ export function ApiProvidersPage() {
   };
 
   return (
-    <PageLayout title="模型与引擎" description="管理免费翻译引擎、AI Provider 与自定义兼容接口">
+    <PageLayout title="模型与引擎" description="管理 AI Provider、OpenRouter 免费模型与自定义兼容接口">
       <EntityEditorLayout
         list={
           <div className="space-y-2">
@@ -193,43 +193,29 @@ export function ApiProvidersPage() {
                 />
               </ConfigRow>
 
-              {selectedProvider.provider === "microsoft-translate" && (
-                <ConfigRow>
-                  <p className="text-[12px] leading-relaxed text-muted-foreground">
-                    该服务免 API Key，使用网页端公开翻译接口，适合基础翻译；高频使用可能被限流或临时不可用。
-                  </p>
-                </ConfigRow>
-              )}
+              <ConfigRow label="API Key">
+                <Input
+                  type="password"
+                  className="w-[240px]"
+                  placeholder="输入 API Key..."
+                  value={(selectedProvider as any).apiKey ?? ""}
+                  onChange={(e) => handleUpdateProvider(selectedProvider.id, { apiKey: e.target.value || undefined })}
+                />
+              </ConfigRow>
 
-              {("google-translate" === selectedProvider.provider) && (
-                <>
-                  <ConfigRow label="API Key">
-                    <Input
-                      type="password"
-                      className="w-[240px]"
-                      placeholder="留空则使用内置公开 Key"
-                      value={(selectedProvider as any).apiKey ?? ""}
-                      onChange={(e) => handleUpdateProvider(selectedProvider.id, { apiKey: e.target.value || undefined })}
-                    />
-                  </ConfigRow>
-                  <ConfigRow>
-                    <p className="text-[12px] leading-relaxed text-muted-foreground">
-                      该服务免 API Key，使用网页端公开翻译接口。留空则使用内置公开 Key；如遇限流可自行填入从 Google Translate 网页版提取的最新 Key。<br />
-                      查找方法：打开 https://translate.google.com，在 DevTools Network 面板搜索 "translateHtml"。
-                    </p>
-                  </ConfigRow>
-                </>
-              )}
-
-              {!("google-translate" === selectedProvider.provider || "microsoft-translate" === selectedProvider.provider) && (
-                <ConfigRow label="API Key">
-                  <Input
-                    type="password"
-                    className="w-[240px]"
-                    placeholder="输入 API Key..."
-                    value={(selectedProvider as any).apiKey ?? ""}
-                    onChange={(e) => handleUpdateProvider(selectedProvider.id, { apiKey: e.target.value || undefined })}
-                  />
+              {selectedProvider.provider === "openrouter" && (
+                <ConfigRow vertical>
+                  <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-[12px] leading-relaxed text-blue-800 dark:border-blue-800 dark:bg-blue-950/20 dark:text-blue-200">
+                    <p className="font-medium">推荐使用 OpenRouter 免费模型</p>
+                    <p className="mt-1">先创建个人 API Key，再选择 <code>openrouter/free</code> 自动路由，或填写具体的 <code>:free</code> 模型 ID。免费模型受额度、速率和可用性限制。</p>
+                    <button
+                      type="button"
+                      className="mt-2 font-medium underline underline-offset-2"
+                      onClick={() => void browser.tabs.create({ url: OPENROUTER_KEYS_URL })}
+                    >
+                      打开 OpenRouter 创建 API Key
+                    </button>
+                  </div>
                 </ConfigRow>
               )}
 

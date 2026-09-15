@@ -36,6 +36,7 @@ import { createOllama } from "ai-sdk-ollama";
 import { storage } from "#imports";
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config";
 import { getLLMProvidersConfig, getProviderConfigById } from "@/utils/config/helpers";
+import { assertProviderConfigured } from "./provider-readiness";
 
 /** AI SDK create 函数映射 */
 const CREATE_AI_MAPPER = {
@@ -95,8 +96,9 @@ async function getLanguageModelById(providerId: string) {
   const llmProviders = getLLMProvidersConfig(config.providersConfig);
   const providerConfig = getProviderConfigById(llmProviders, providerId);
   if (!providerConfig) throw new Error(`Provider "${providerId}" not found`);
+  assertProviderConfigured(providerConfig);
 
-  const { provider: providerType, apiKey, baseURL, headers, providerOptions } = providerConfig as any;
+  const { provider: providerType, apiKey, baseURL, headers } = providerConfig as any;
   const cleanedHeaders = compactObject(headers ?? {});
 
   const createFn = CREATE_AI_MAPPER[providerType as keyof typeof CREATE_AI_MAPPER];

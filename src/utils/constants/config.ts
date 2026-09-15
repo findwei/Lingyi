@@ -1,7 +1,18 @@
 import type { Config } from "@/types/config/config";
 
 export const CONFIG_STORAGE_KEY = "config";
-export const CONFIG_SCHEMA_VERSION = 1;
+export const CONFIG_SCHEMA_VERSION = 2;
+
+/** OpenRouter 默认配置 — 使用官方免费模型路由，不内置用户密钥。 */
+export const DEFAULT_OPENROUTER_PROVIDER = {
+  id: "openrouter-default",
+  name: "OpenRouter（免费模型）",
+  description: "使用 OpenRouter 的免费模型路由",
+  enabled: true,
+  provider: "openrouter",
+  baseURL: "https://openrouter.ai/api/v1",
+  model: { model: "openrouter/free", isCustomModel: false, customModel: null },
+} as const;
 
 /**
  * 默认提示词模板 — 灵译内置翻译 prompt
@@ -28,8 +39,7 @@ export const DEFAULT_CONFIG: Config = {
     level: "intermediate",
   },
   providersConfig: [
-    { id: "microsoft-translate-default", name: "Microsoft Translator", enabled: true, provider: "microsoft-translate" },
-    { id: "google-translate-default", name: "Google Translate", enabled: true, provider: "google-translate" },
+    DEFAULT_OPENROUTER_PROVIDER,
     {
       id: "openai-default", name: "OpenAI", description: "OpenAI GPT models", enabled: true,
       provider: "openai",
@@ -57,7 +67,7 @@ export const DEFAULT_CONFIG: Config = {
   ],
   translate: {
     enabled: true,
-    providerId: "microsoft-translate-default",
+    providerId: "openrouter-default",
     mode: "bilingual",
     displayMode: "bilingual",
     minTextLength: 1,
@@ -107,14 +117,14 @@ export const DEFAULT_CONFIG: Config = {
     disabledSelectionToolbarPatterns: [],
     opacity: 100,
     features: {
-      translate: { enabled: true, providerId: "microsoft-translate-default", shortcut: "", autoTranslate: true },
+      translate: { enabled: true, providerId: "openrouter-default", shortcut: "", autoTranslate: true },
       speak: { enabled: true, autoPlay: true },
     },
     customActions: [],
   },
   inputTranslation: {
     enabled: true,
-    providerId: "microsoft-translate-default",
+    providerId: "openrouter-default",
     fromLang: "targetCode",
     toLang: "sourceCode",
     enableCycle: false,

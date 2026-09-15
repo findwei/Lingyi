@@ -1,5 +1,4 @@
 import type { LLMProviderModels, ProviderSponsorConfig } from "@/types/config/provider/schemas";
-import type { AllProviderTypes } from "@/types/config/provider/constants";
 
 export interface ProviderDisplayItem {
   logo: string;
@@ -8,13 +7,16 @@ export interface ProviderDisplayItem {
   sponsor?: ProviderSponsorConfig;
 }
 
+/** OpenRouter 密钥管理页。 */
+export const OPENROUTER_KEYS_URL = "https://openrouter.ai/settings/keys";
+
 /** 每个 LLM provider 的默认模型 */
 export const DEFAULT_LLM_PROVIDER_MODELS: Record<string, LLMProviderModels> = {
   atlascloud: { model: "deepseek-ai/deepseek-v3", isCustomModel: false, customModel: null },
   siliconflow: { model: "Qwen/Qwen3-Next-80B-A3B-Instruct", isCustomModel: true, customModel: null },
   tensdaq: { model: "Qwen3-30B-A3B-Instruct-2507", isCustomModel: true, customModel: null },
   "openai-compatible": { model: "use-custom-model", isCustomModel: true, customModel: null },
-  openrouter: { model: "x-ai/grok-4-fast:free", isCustomModel: false, customModel: null },
+  openrouter: { model: "openrouter/free", isCustomModel: false, customModel: null },
   minimax: { model: "MiniMax-M2.7", isCustomModel: false, customModel: null },
   mimo: { model: "mimo-v2.5-pro", isCustomModel: false, customModel: null },
   openai: { model: "gpt-4o-mini", isCustomModel: false, customModel: null },
@@ -43,8 +45,6 @@ export const DEFAULT_LLM_PROVIDER_MODELS: Record<string, LLMProviderModels> = {
 
 /** 所有 provider 的显示信息 */
 export const PROVIDER_ITEMS: Record<string, ProviderDisplayItem> = {
-  "google-translate": { logo: "/assets/logo/google-translate.png", name: "Google Translate", website: "https://translate.google.com" },
-  "microsoft-translate": { logo: "/assets/logo/microsoft-translate.png", name: "Microsoft Translator", website: "https://translator.microsoft.com" },
   openai: { logo: "/assets/logo/openai.png", name: "OpenAI", website: "https://platform.openai.com" },
   anthropic: { logo: "/assets/logo/anthropic.png", name: "Anthropic", website: "https://console.anthropic.com" },
   deepseek: { logo: "/assets/logo/deepseek.png", name: "DeepSeek", website: "https://platform.deepseek.com" },

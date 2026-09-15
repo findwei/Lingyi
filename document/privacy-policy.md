@@ -1,6 +1,6 @@
 # 灵译隐私政策
 
-**最后更新日期：2026 年 7 月 21 日**
+**最后更新日期：2026 年 9 月 15 日**
 
 ---
 
@@ -38,7 +38,7 @@
 
 ## 3. API 密钥管理
 
-灵译支持您配置自己的 AI 服务提供商（如 Anthropic、OpenAI、Google 等）的 API 密钥。
+灵译支持您配置自己的 AI 服务提供商（如 OpenRouter、Anthropic、OpenAI、Google 等）的 API 密钥。新安装默认引导使用 OpenRouter 的 `openrouter/free` 路由；免费模型的额度和可用性由 OpenRouter 决定。
 
 - **本地存储**：API 密钥仅存储在您的浏览器 `storage.local` 中
 - **不暴露**：API 密钥不会在 DOM、消息传递或任何 UI 中暴露
@@ -57,6 +57,7 @@
 
 - Anthropic（Claude）
 - OpenAI（GPT）
+- OpenRouter（包括 `openrouter/free` 和用户选择的模型）
 - Google（Gemini）
 - Azure OpenAI
 - Ollama（本地部署）

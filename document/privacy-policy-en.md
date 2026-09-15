@@ -1,6 +1,6 @@
 # Lingyi Privacy Policy
 
-**Last Updated: July 21, 2026**
+**Last Updated: September 15, 2026**
 
 ---
 
@@ -38,7 +38,7 @@ This Extension **does not send any data to any remote server** (except as descri
 
 ## 3. API Key Management
 
-Lingyi allows you to configure your own API keys for AI service providers (such as Anthropic, OpenAI, Google, etc.).
+Lingyi allows you to configure your own API keys for AI service providers (such as OpenRouter, Anthropic, OpenAI, and Google). New installations are guided to OpenRouter's `openrouter/free` route by default; free-model quotas and availability are controlled by OpenRouter.
 
 - **Local Storage**: API keys are stored exclusively in your browser's `storage.local`
 - **No Exposure**: API keys are never exposed in the DOM, message passing, or any UI
@@ -57,6 +57,7 @@ Lingyi supports 32+ AI service providers via the Vercel AI SDK, including but no
 
 - Anthropic (Claude)
 - OpenAI (GPT)
+- OpenRouter (including `openrouter/free` and user-selected models)
 - Google (Gemini)
 - Azure OpenAI
 - Ollama (self-hosted)
